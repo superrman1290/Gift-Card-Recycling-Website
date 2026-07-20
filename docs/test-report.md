@@ -24,7 +24,14 @@
 | 后端 | 测试配置独立启动通过；公开接口 200、匿名受保护接口 401、统一异常 400 |
 | Swagger | `/swagger-ui/index.html` 返回 200，`/v3/api-docs` 返回有效 OpenAPI 3.1 文档 |
 | Actuator | `/actuator/health` 返回 `{"status":"UP"}` |
-| 前端 | 生产构建通过；开发服务器运行结果见阶段进度 |
+| 前端 | 开发服务器启动通过；`/`、`/user`、`/enterprise`、`/admin` 均返回 200 |
+
+## 前端视觉验收
+
+- 使用 Playwright Core 驱动本机 Microsoft Edge。
+- 桌面视口 1440×1000：首页非空，内容正确框定，无元素重叠。
+- 移动视口 390×844：首页非空，文本未溢出；菜单按钮边界 40×40。
+- 移动菜单点击后宽度 390px，三项入口全部可见，关闭与展开状态均通过截图检查。
 
 ## 已发生并处理的问题
 
@@ -34,6 +41,7 @@
 4. 旧 Lucide Vue 包已弃用，已迁移至 `@lucide/vue` 1.x。
 5. Element Plus 首次全量注册导致约 1 MB 主包；改为按需组件解析并启用路由懒加载后，主入口降至 109.23 kB。
 6. 两次 Spring Boot Maven 运行命令未将测试配置置于优先类路径，均按 MySQL 配置启动并因本机无 MySQL 失败；最终使用构建后的测试类路径直接启动，接口与 Swagger 验收通过。
+7. GitHub 智能 HTTP 推送请求超时，错误为 `Error: Request timed out`，调用方为 `git.push`；当前环境未配置 GitHub 凭据。
 
 ## 阻塞项
 

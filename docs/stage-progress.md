@@ -35,6 +35,8 @@
 - 测试配置后端独立启动：通过。
 - 公开接口：200；未认证受保护接口：401；无权限接口：集成测试返回 403。
 - Swagger：200；OpenAPI 3.1 文档可读取；Actuator：`UP`。
+- 前端开发服务器：`/`、`/user`、`/enterprise`、`/admin` 均返回 200。
+- Playwright 视觉验收：1440×1000 与 390×844 均非空且无重叠；移动菜单展开后三项入口全部可见。
 
 ### 已知问题
 
@@ -45,7 +47,9 @@
 ### Git 提交记录
 
 - 分支：`stage/01-project-init`。
-- 首次提交与推送结果待 Git 操作完成后回填。
+- 首次提交：`39e39b7b0322c9f1d259af8da478d579d554aedd`，`chore: 完成第一阶段项目初始化`。
+- 提交身份：仓库本地使用中性身份 `Codex Agent <codex-agent@local.invalid>`，未修改用户全局 Git 配置。
+- Push：失败。实际错误为 `Error: Request timed out`（`git.push`），且当前环境没有 GitHub 凭据。
 
 ### 下一阶段入口条件
 
