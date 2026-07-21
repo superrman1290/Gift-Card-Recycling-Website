@@ -75,7 +75,7 @@ management:
 info:
   app:
     name: ${spring.application.name}
-    stage: 05-verify-risk
+    stage: 06-settlement-inventory
 
 app:
   auth:

@@ -1,16 +1,18 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
-import { ArrowLeft, MessageSquareWarning, RefreshCw, Send } from '@lucide/vue'
+import { ArrowLeft, CircleDollarSign, MessageSquareWarning, ReceiptText, RefreshCw, Send } from '@lucide/vue'
 import { ElMessage } from 'element-plus'
 import { useRoute } from 'vue-router'
 
 import { apiErrorMessage } from '@/api/http'
 import { getMyOrder } from '@/api/orders'
 import { getMyAppeal, submitAppeal } from '@/api/risk'
+import { getMySettlement } from '@/api/settlement'
 import OrderDetailContent from '@/components/OrderDetailContent.vue'
 import type { OrderDetail } from '@/types/orders'
 import type { Appeal } from '@/types/risk'
-import { formatDateTime } from '@/utils/format'
+import type { SettlementDetail, SettlementStatus } from '@/types/settlement'
+import { formatDateTime, formatMoney } from '@/utils/format'
 
 const route = useRoute()
 const order = ref<OrderDetail>()
@@ -19,12 +21,23 @@ const error = ref('')
 const appeal = ref<Appeal>()
 const appealReason = ref('')
 const appealSubmitting = ref(false)
+const settlement = ref<SettlementDetail>()
+const settlementError = ref('')
 
 async function load() {
   loading.value = true
   error.value = ''
   try {
     order.value = await getMyOrder(Number(route.params.orderId))
+    settlement.value = undefined
+    settlementError.value = ''
+    if (['SETTLING', 'PAID', 'INVENTORIED', 'COMPLETED', 'PAYMENT_FAILED'].includes(order.value.status)) {
+      try {
+        settlement.value = await getMySettlement(order.value.id)
+      } catch (reason) {
+        settlementError.value = apiErrorMessage(reason, '结算结果加载失败')
+      }
+    }
     if (order.value.status === 'APPEALING') {
       appeal.value = await getMyAppeal(order.value.id)
     }
@@ -33,6 +46,22 @@ async function load() {
   } finally {
     loading.value = false
   }
+}
+
+function settlementLabel(status: SettlementStatus): string {
+  return {
+    PENDING: '待支付',
+    PROCESSING: '支付处理中',
+    SUCCEEDED: '支付成功',
+    FAILED: '支付失败',
+  }[status]
+}
+
+function settlementTagType(status: SettlementStatus): 'success' | 'warning' | 'danger' | 'info' {
+  if (status === 'SUCCEEDED') return 'success'
+  if (status === 'FAILED') return 'danger'
+  if (status === 'PROCESSING') return 'warning'
+  return 'info'
 }
 
 async function createAppeal() {
@@ -80,6 +109,40 @@ onMounted(load)
     </el-alert>
     <template v-else-if="order">
       <OrderDetailContent :order="order" />
+      <section v-if="settlement || settlementError" class="settlement-result-panel" aria-labelledby="settlement-result-title">
+        <div class="section-title">
+          <CircleDollarSign :size="19" /><h2 id="settlement-result-title">
+            结算结果
+          </h2>
+        </div>
+        <el-alert v-if="settlementError" :title="settlementError" type="error" show-icon />
+        <template v-else-if="settlement">
+          <div class="detail-command-row">
+            <el-tag :type="settlementTagType(settlement.status)" effect="plain">
+              {{ settlementLabel(settlement.status) }}
+            </el-tag>
+            <strong class="settlement-result-amount">¥{{ formatMoney(settlement.amount) }}</strong>
+          </div>
+          <el-alert
+            v-if="settlement.failureReason"
+            :title="settlement.failureReason"
+            type="error"
+            :description="settlement.failureCode || ''"
+            show-icon
+          />
+          <dl class="operations-facts settlement-result-facts">
+            <div><dt>结算单号</dt><dd>{{ settlement.settlementNo }}</dd></div>
+            <div><dt>收款账户</dt><dd>{{ settlement.paymentAccountType }} · {{ settlement.paymentAccountMasked }}</dd></div>
+            <div><dt>支付时间</dt><dd>{{ formatDateTime(settlement.paidAt) }}</dd></div>
+            <div><dt>支付单号</dt><dd>{{ settlement.latestPayment?.paymentNo || '--' }}</dd></div>
+          </dl>
+          <div v-if="settlement.reconciliation" class="settlement-reconciliation">
+            <ReceiptText :size="18" />
+            <span>对账结果</span>
+            <strong>{{ settlement.reconciliation.status === 'MATCHED' ? '账实一致' : '金额异常' }}</strong>
+          </div>
+        </template>
+      </section>
       <section v-if="order.status === 'FROZEN' || appeal" class="appeal-panel" aria-labelledby="appeal-title">
         <div class="section-title">
           <MessageSquareWarning :size="19" /><h2 id="appeal-title">

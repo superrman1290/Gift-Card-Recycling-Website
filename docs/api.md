@@ -61,6 +61,7 @@
 | GET | `/users/me/orders/{orderId}` | USER | 查询本人订单脱敏详情与状态历史 |
 | POST | `/users/me/orders/{orderId}/appeal` | USER | 为本人的冻结订单提交申诉 |
 | GET | `/users/me/orders/{orderId}/appeal` | USER | 查询本人订单的最新申诉 |
+| GET | `/users/me/orders/{orderId}/settlement` | USER | 查询本人订单的结算、支付、对账和库存汇总 |
 
 实名认证请求：
 
@@ -137,6 +138,14 @@
 | GET | `/admin/verification-tasks?status={status}&page=1&pageSize=20` | PLATFORM_ADMIN | 查询验卡任务、尝试次数与结果 |
 | GET | `/admin/appeals?status={status}&page=1&pageSize=20` | PLATFORM_ADMIN | 分页查询订单申诉 |
 | PATCH | `/admin/appeals/{appealId}` | PLATFORM_ADMIN | 批准、拒绝或关闭待处理申诉 |
+| POST | `/admin/settlements` | PLATFORM_ADMIN / FINANCE_ADMIN | 为验卡及风控通过的订单创建唯一结算单 |
+| GET | `/admin/settlements?status={status}&orderId={id}&userId={id}&page=1&pageSize=20` | PLATFORM_ADMIN / FINANCE_ADMIN | 分页筛选结算单 |
+| GET | `/admin/settlements/{settlementId}` | PLATFORM_ADMIN / FINANCE_ADMIN | 查询结算、支付、流水、对账、库存和历史 |
+| POST | `/admin/settlements/{settlementId}/payments` | PLATFORM_ADMIN / FINANCE_ADMIN | 按幂等键发起模拟支付或重放结果 |
+| GET | `/admin/reconciliations?status={status}&page=1&pageSize=20` | PLATFORM_ADMIN / FINANCE_ADMIN | 查询自动对账结果 |
+| GET | `/admin/inventory?status={status}&productId={id}&orderId={id}&page=1&pageSize=20` | PLATFORM_ADMIN | 分页筛选卡券库存 |
+| GET | `/admin/inventory/{inventoryId}` | PLATFORM_ADMIN | 查询库存详情与状态历史 |
+| PATCH | `/admin/inventory/{inventoryId}/status` | PLATFORM_ADMIN | 更新库存流转状态 |
 
 审核请求：
 
@@ -172,6 +181,35 @@
 ```
 
 `result` 支持 `APPROVED`、`REJECTED`、`CLOSED`。批准申诉会把订单重新置为 `RISK_REVIEWING` 并打开原风控审核，不会直接跳过人工风控或验卡。
+
+创建结算请求：
+
+```json
+{
+  "orderId": 12
+}
+```
+
+支付请求：
+
+```json
+{
+  "idempotencyKey": "payment-order-12-001"
+}
+```
+
+同一结算单和幂等键重复请求返回首次支付结果；已有成功支付时，新幂等键也返回已有成功结果。失败支付可使用新键重试。模拟标记包含 `MOCK_FAIL` 或 `MOCK_DECLINED` 时返回拒付，包含 `MOCK_SYSTEM` 时返回系统异常。
+
+库存状态请求：
+
+```json
+{
+  "status": "SOLD",
+  "remark": "线下销售完成"
+}
+```
+
+状态支持 `AVAILABLE`、`LOCKED`、`SOLD`、`INVALID`、`EXPIRED`，服务端状态机决定当前状态是否允许转换，终态库存不能恢复。
 
 ## 卡券目录与报价接口
 
@@ -237,7 +275,7 @@
 | 40301 | 403 | 用户账号不可用 |
 | 40302 | 403 | 未通过实名认证 |
 | 40401/40402 | 404 | 实名或收款账户不存在 |
-| 40403-40408 | 404 | 分类、卡种、面值、回收率、报价或回收订单不存在 |
+| 40403-40411 | 404 | 分类、卡种、面值、回收率、报价、订单、结算、支付或库存不存在 |
 | 40901 | 409 | 手机号已注册 |
 | 40902 | 409 | 实名状态冲突 |
 | 40903 | 409 | 收款账户重复 |
@@ -252,6 +290,9 @@
 | 40915 | 409 | 当前风控审核状态不允许此操作 |
 | 40916 | 409 | 当前订单或申诉状态不允许此操作 |
 | 40917 | 409 | 验卡消息与持久化任务不一致 |
+| 40918 | 409 | 当前订单或结算状态不允许创建结算/支付 |
+| 40919 | 409 | 支付幂等键与原请求冲突 |
+| 40920 | 409 | 当前库存状态不允许目标转换 |
 | 42901 | 429 | 登录失败次数达到限制 |
 | 50301 | 503 | 验卡任务发布失败，应使用原幂等键重试 |
 | 50000 | 500 | 未预期系统错误 |

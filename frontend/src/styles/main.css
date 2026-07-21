@@ -787,6 +787,15 @@ select {
   background: var(--surface);
 }
 
+.settlement-table-shell .el-table,
+.reconciliation-table-shell .el-table {
+  min-width: 1240px;
+}
+
+.inventory-table-shell .el-table {
+  min-width: 1380px;
+}
+
 .not-found {
   min-height: 100vh;
   display: flex;
@@ -1835,6 +1844,157 @@ select {
   gap: 14px;
 }
 
+.heading-actions,
+.detail-command-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.operations-view-switch {
+  min-height: 48px;
+  margin-bottom: 18px;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  align-items: flex-end;
+  gap: 24px;
+}
+
+.operations-view-switch button {
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  color: #4d5651;
+  background: transparent;
+  cursor: pointer;
+}
+
+.operations-view-switch button:hover,
+.operations-view-switch button.active {
+  border-bottom-color: var(--green);
+  color: var(--green);
+}
+
+.settlement-filters .el-input-number,
+.inventory-filters .el-input-number {
+  width: 140px;
+}
+
+.operations-drawer {
+  max-width: 100vw;
+}
+
+.operations-drawer .el-drawer__body {
+  padding-top: 8px;
+}
+
+.operations-detail {
+  display: grid;
+  gap: 18px;
+}
+
+.detail-command-row {
+  min-height: 42px;
+  justify-content: space-between;
+}
+
+.operations-facts {
+  margin: 0;
+  border-top: 1px solid var(--line);
+}
+
+.operations-facts > div {
+  min-height: 50px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.operations-facts dt {
+  flex: 0 0 auto;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.operations-facts dd {
+  min-width: 0;
+  max-width: 72%;
+  margin: 0;
+  text-align: right;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.operations-section {
+  min-width: 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.operations-section.order-history {
+  margin-top: 0;
+}
+
+.settlement-result-panel {
+  margin-top: 34px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+  display: grid;
+  gap: 14px;
+}
+
+.settlement-result-panel h2 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.settlement-result-amount {
+  color: var(--coral);
+  font-size: 21px;
+}
+
+.settlement-result-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.settlement-result-facts > div:nth-child(odd) {
+  padding-right: 24px;
+  border-right: 1px solid var(--line);
+}
+
+.settlement-result-facts > div:nth-child(even) {
+  padding-left: 24px;
+}
+
+.settlement-reconciliation {
+  min-height: 48px;
+  padding: 0 12px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--green);
+  background: var(--green-soft);
+}
+
+.settlement-reconciliation strong {
+  margin-left: auto;
+}
+
+.el-dialog .el-input-number,
+.el-dialog .el-select {
+  width: 100%;
+}
+
+.inventory-status-select {
+  width: 100%;
+}
+
 @media (max-width: 760px) {
   .public-header {
     position: relative;
@@ -1942,6 +2102,8 @@ select {
   }
 
   .workspace-shell .brand--sidebar {
+    width: 100%;
+    min-width: 0;
     justify-content: center;
     padding: 0;
   }
@@ -2009,6 +2171,14 @@ select {
     align-items: flex-start;
     flex-direction: column;
     gap: 14px;
+  }
+
+  .heading-actions {
+    width: 100%;
+  }
+
+  .heading-actions .el-button:last-child {
+    flex: 1;
   }
 
   .summary-strip,
@@ -2193,6 +2363,27 @@ select {
   .order-toolbar .text-command,
   .admin-order-filters > span {
     margin-left: 0;
+  }
+
+  .settlement-result-facts {
+    grid-template-columns: 1fr;
+  }
+
+  .settlement-result-facts > div:nth-child(odd),
+  .settlement-result-facts > div:nth-child(even) {
+    padding-inline: 0;
+    border-right: 0;
+  }
+
+  .operations-facts > div {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .operations-facts dd {
+    max-width: 100%;
+    text-align: left;
   }
 
   .order-list-row {

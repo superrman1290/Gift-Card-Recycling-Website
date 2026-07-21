@@ -2,7 +2,7 @@
 
 ## 总体架构
 
-系统采用模块化单体。Vue 单页应用访问 Spring Boot REST API；Spring Security 执行 JWT 身份认证和角色授权；MySQL 持久化用户、卡券配置、不可变报价、回收订单、验卡记录、风控与申诉数据，Redis 保存短期认证状态和限时报价，RabbitMQ 承载异步验卡任务及死信。
+系统采用模块化单体。Vue 单页应用访问 Spring Boot REST API；Spring Security 执行 JWT 身份认证和角色授权；MySQL 持久化用户、卡券配置、不可变报价、回收订单、验卡记录、风控、结算、支付、财务对账和库存数据，Redis 保存短期认证状态和限时报价，RabbitMQ 承载异步验卡任务及死信。
 
 ```text
 Browser
@@ -25,6 +25,9 @@ Verification Consumer <- RabbitMQ
   -> Risk Rules -> 自动通过 / 人工审核
   -> Mock Verification Provider -> 验卡记录与订单状态
   -> Dead-letter Exchange (重试耗尽)
+Settlement Service -> MySQL (结算单、支付请求、状态历史)
+  -> Mock Payment Provider (事务外调用)
+  -> Financial Transaction + Reconciliation + Inventory (事务内收敛)
 ```
 
 ## 后端模块边界
@@ -38,7 +41,9 @@ Verification Consumer <- RabbitMQ
 | cardcatalog | 分类、卡种、面值、启用状态和用户可见目录 |
 | quotation | 逐面值回收率、变更历史、BigDecimal 报价和 Redis 缓存 |
 | recoveryorder | 回收订单、加密卡券、幂等、状态机、验卡消费/记录、规则风控、申诉与脱敏查询 |
-| enterprise、settlement、inventory 等 | 保留后续阶段领域边界，当前未实现业务 |
+| settlement | 结算资格、支付幂等、模拟 Provider 编排、财务流水、自动对账与用户结算结果 |
+| inventory | 支付成功后的逐卡入库、成本分摊、库存查询、状态机与不可变历史 |
+| enterprise | 保留后续阶段企业批次与开放 API 领域边界 |
 
 Controller 只负责参数校验、当前身份接收和响应封装；事务与状态约束位于 Application Service；MyBatis-Plus Mapper 负责数据访问。
 
@@ -105,6 +110,15 @@ Controller 只负责参数校验、当前身份接收和响应封装；事务与
 
 主队列保持第四阶段的声明参数不变，避免存量 RabbitMQ 队列在滚动升级时出现声明冲突。死信使用独立 durable direct exchange `shouka.card.verify.dead`、队列 `shouka.card.verify.dead.tasks` 和路由键 `card.verify.dead`。
 
+## 结算、支付与库存
+
+1. `SettlementTransactionService` 对订单行加锁，要求订单为 `VERIFIED` 且风控已通过，并为订单创建唯一结算单后推进到 `SETTLING`。
+2. `preparePayment` 在短事务中创建或恢复支付请求；应用服务在事务外调用 `MockPaymentProvider`，避免外部调用占用数据库事务。
+3. 支付以 `(settlement_id, idempotency_key)` 唯一约束和请求摘要防止重复；已有成功支付优先返回，确保同订单只成功付款一次。
+4. `completePayment` 对支付和结算行加锁。失败时记录失败状态并允许新键重试；成功时在同一事务写支付历史、资金流水、对账与库存。
+5. `InventoryApplicationService` 为每张已验卡卡券创建唯一库存，按两位小数分摊采购成本，最后一张吸收尾差，并推进订单至 `COMPLETED`。
+6. 库存状态机只允许显式转换，`SOLD`、`INVALID`、`EXPIRED` 为不可恢复终态；每次转换追加历史记录。
+
 ## 前端结构
 
 - `api` 封装请求、Bearer Header、401 单次刷新和统一错误消息。
@@ -113,4 +127,5 @@ Controller 只负责参数校验、当前身份接收和响应封装；事务与
 - 公共、个人和工作台布局分离，业务页面提供加载、空数据、失败和提交状态。
 - 卡券目录、详情和报价使用公开布局；运营配置使用管理员工作台和服务端角色授权。
 - 卡券提交和个人订单使用个人中心布局；冻结订单详情内提供申诉表单。
-- 平台订单、风控审核、验卡任务和申诉页面使用运营工作台，移动端保留可滚动导航和表格容器。
+- 平台订单、风控审核、验卡任务、申诉、结算/对账和库存页面使用运营工作台，移动端保留可滚动导航、抽屉和表格容器。
+- 个人订单详情在进入结算后读取本人结算结果，显示脱敏账户、支付状态、失败原因与对账状态。

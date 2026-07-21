@@ -46,6 +46,10 @@ public class SecurityConfig {
                         .permitAll()
                         .requestMatchers("/api/v1/users/**")
                         .hasRole("USER")
+                        .requestMatchers(
+                                "/api/v1/admin/settlements/**",
+                                "/api/v1/admin/reconciliations/**")
+                        .hasAnyRole("PLATFORM_ADMIN", "FINANCE_ADMIN")
                         .requestMatchers("/api/v1/admin/**")
                         .hasRole("PLATFORM_ADMIN")
                         .anyRequest()

@@ -3,7 +3,9 @@ import { computed } from 'vue'
 import {
   ArrowLeft,
   BadgeCheck,
+  Boxes,
   Building2,
+  CircleDollarSign,
   LayoutDashboard,
   ListOrdered,
   LogOut,
@@ -82,6 +84,12 @@ async function signOut() {
         </RouterLink>
         <RouterLink v-if="mode === 'admin'" to="/admin/appeals" aria-label="订单申诉" title="订单申诉">
           <MessageSquareWarning :size="19" /><span v-show="!appStore.sidebarCollapsed">订单申诉</span>
+        </RouterLink>
+        <RouterLink v-if="mode === 'admin'" to="/admin/settlements" aria-label="结算与对账" title="结算与对账">
+          <CircleDollarSign :size="19" /><span v-show="!appStore.sidebarCollapsed">结算与对账</span>
+        </RouterLink>
+        <RouterLink v-if="mode === 'admin'" to="/admin/inventory" aria-label="卡券库存" title="卡券库存">
+          <Boxes :size="19" /><span v-show="!appStore.sidebarCollapsed">卡券库存</span>
         </RouterLink>
       </nav>
     </aside>

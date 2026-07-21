@@ -76,6 +76,21 @@ V5 索引覆盖验卡记录按任务/尝试和订单/时间查询、风控待审
 
 `V5_1__risk_context.sql` 为 `recovery_order` 增加可空的 `submission_ip_hash` 和 `device_fingerprint_hash`，两者均为独立派生密钥计算的 HMAC-SHA256，不保存 IP 或设备标识原文。组合索引支持按摘要、用户和提交时间识别同上下文多账号。
 
+## V6 结算、支付与库存表
+
+| 表 | 用途 | 关键约束与字段 |
+| --- | --- | --- |
+| settlement_order | 每订单唯一结算单 | `settlement_no`、`order_id` 唯一；保存用户、收款账户脱敏快照、金额、状态、失败原因与支付时间 |
+| settlement_status_history | 结算状态历史 | 保存新旧状态、操作类型、操作者、备注和时间 |
+| payment_request | 幂等支付请求与结果 | `payment_no` 唯一，`(settlement_id, idempotency_key)` 唯一；保存请求摘要、Provider 状态、失败信息与完成时间 |
+| payment_status_history | 支付状态历史 | 关联支付请求，保存 Provider 状态、失败码、备注与时间 |
+| financial_transaction | 财务流水 | `transaction_no`、`payment_request_id` 唯一；保存资金方向、金额、状态和 Provider 流水号 |
+| reconciliation_record | 自动对账结果 | `reconciliation_no`、`settlement_id` 唯一；保存应付、实付、差额、状态与核对时间 |
+| card_inventory | 逐卡库存资产 | `inventory_no`、`order_card_id` 唯一；保存卡种、面值、采购成本、状态和各终态时间 |
+| inventory_status_history | 库存流转历史 | 保存新旧状态、操作类型、操作者、备注和时间 |
+
+V6 索引覆盖结算状态/用户、支付状态、资金流水订单、对账状态、库存状态/卡种和来源订单查询。所有资金与库存表通过订单、用户、支付请求或订单卡券外键维持归属完整性。
+
 ## 数据安全
 
 - `sys_user.password_hash` 保存 BCrypt，不保存明文密码。
@@ -85,11 +100,13 @@ V5 索引覆盖验卡记录按任务/尝试和订单/时间查询、风控待审
 - `recovery_order_card` 的卡号和卡密只保存 AES-GCM 密文；API 读取 `card_no_masked` 并对卡密返回固定掩码。
 - 卡号 HMAC 使用按用途派生的密钥，不使用可离线枚举的无密钥 SHA-256；RabbitMQ 消息同样只携带密文。
 - `card_verify_record` 仅保存结果元数据；`risk_rule_hit.evidence` 使用业务概述，不写卡号、卡密或账户明文。
+- 结算表只保存收款账户类型与脱敏快照，不复制账号密文；库存通过 `order_card_id` 关联卡券，但库存 API 只返回脱敏卡号。
+- 支付请求只保存幂等键、请求摘要和 Provider 结果，不保存认证凭据或真实渠道请求报文。
 
 ## 初始数据
 
-V1 预置七类角色；V2 新增用户资料、实名、收款账户和审核权限。V3 预置 3 个分类、3 个卡种、8 个面值、初始逐面值回收率和目录/报价管理权限。V4 新增用户订单创建/读取权限与平台订单读取权限。V5 新增用户申诉权限，以及平台风控读取/处理、验卡任务读取和申诉处理权限。迁移不预置业务订单；生产默认不创建用户。开发管理员仅在 `BOOTSTRAP_ADMIN_ENABLED=true` 且凭据由环境变量提供时创建或补充角色。
+V1 预置七类角色；V2 新增用户资料、实名、收款账户和审核权限。V3 预置 3 个分类、3 个卡种、8 个面值、初始逐面值回收率和目录/报价管理权限。V4 新增用户订单创建/读取权限与平台订单读取权限。V5 新增用户申诉、风控、验卡任务和申诉处理权限。V6 新增用户结算结果权限，平台/财务结算与对账权限，以及平台库存管理权限。迁移不预置业务订单、结算或库存；生产默认不创建用户。开发管理员仅在 `BOOTSTRAP_ADMIN_ENABLED=true` 且凭据由环境变量提供时创建或补充角色。
 
 ## 后续迁移
 
-后续迁移从 V6 开始承接结算、支付与库存，不修改已执行的 V1 至 V5.1 文件。
+后续迁移从 V7 开始承接企业批次与开放 API，不修改已执行的 V1 至 V6 文件。

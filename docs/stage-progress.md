@@ -246,3 +246,56 @@
 
 - 第五阶段已把订单推进到可审计的 `VERIFIED`、`VERIFY_FAILED`、`REJECTED`、`FROZEN` 等受控状态。
 - 第六阶段再进入结算、支付与库存，不在第五阶段写入付款结果或库存资产。
+
+---
+
+## 第六阶段：结算支付与库存
+
+状态：功能、自动化测试、构建、真实基础设施、API 和浏览器验收全部通过
+
+### 已完成功能
+
+- 为 `VERIFIED` 且风控 `AUTO_APPROVED/APPROVED` 的订单创建唯一结算单，订单进入 `SETTLING`。
+- `PaymentProvider` 抽象与确定性 `MockPaymentProvider`，覆盖成功、拒付和系统异常。
+- 支付按结算单和幂等键唯一；同键重放返回首次结果，成功后新键也返回已有成功支付。
+- 失败支付记录失败码和原因，订单进入 `PAYMENT_FAILED`；使用新键可重新进入结算并成功。
+- 成功支付原子写入财务流水、自动对账和逐卡库存，订单经 `PAID`、`INVENTORIED` 到 `COMPLETED`。
+- 库存采购成本按两位小数分摊，最后一张吸收尾差；状态机管理可用、锁定、售出、无效和过期。
+- 用户订单详情新增结算结果；运营后台新增结算/对账、库存页面、导航和总览统计。
+
+### 数据库变更
+
+- Flyway `V6__settlement_payment_inventory.sql` 新增 8 张表：
+  `settlement_order`、`settlement_status_history`、`payment_request`、`payment_status_history`、
+  `financial_transaction`、`reconciliation_record`、`card_inventory`、`inventory_status_history`。
+- 每订单唯一结算、每结算/幂等键唯一支付、每支付唯一财务流水、每结算唯一对账、每订单卡券唯一库存。
+- 新增用户结算结果权限，平台/财务结算与对账权限，以及平台库存管理权限。
+
+### 测试与构建
+
+- `mvn -B test`：39/39 通过，0 失败、0 错误、0 跳过。
+- `mvn -B -DskipTests package`：通过并生成可执行 JAR。
+- `npm run test`：4/4 通过。
+- `npm run lint`：0 错误、0 告警。
+- `npm run type-check` 与 `npm run build`：通过。
+- MySQL、Redis、RabbitMQ healthy；Flyway V6 成功，8 张新表存在，Actuator `UP`。
+- 真实 API 完成成功支付幂等、拒付重放、新键重试、流水、对账、入库和库存终态闭环。
+- 桌面端和 390×844 移动端完成结算、库存、详情抽屉和用户结算结果验收，无根页面横向溢出。
+
+### 已处理问题与风险
+
+- 多卡集成测试消费全部验卡任务，避免订单停留在 `VERIFYING`。
+- 修正 MyBatis 忽略 `null` 更新导致的重试成功后旧失败原因残留，并增加数据库回归断言。
+- 宽表改为局部滚动并处理长编号省略；移动侧栏品牌和全宽抽屉完成响应式修正。
+- 当前支付和对账为本地模拟实现；真实渠道接入前仍需资金审批、回调验签、退款冲正和渠道账单对账。
+
+### Git 信息
+
+- 分支：`stage/06-settlement-inventory`。
+- 基线：第五阶段提交 `0d1654469994826fc033b1082cf0193815aa7344`。
+- 阶段提交信息：`feat: 完成第六阶段结算支付与库存`。
+
+### 下一阶段入口条件
+
+- 第六阶段已形成从验卡成功到付款、对账、入库和订单完成的可审计闭环。
+- 第七阶段再进入企业端批次与开放 API，不在本阶段提前实现企业签名鉴权或批量业务。

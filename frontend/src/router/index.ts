@@ -28,6 +28,8 @@ const AdminRiskReviewListView = () => import('@/views/admin/AdminRiskReviewListV
 const AdminRiskReviewDetailView = () => import('@/views/admin/AdminRiskReviewDetailView.vue')
 const AdminVerificationTaskListView = () => import('@/views/admin/AdminVerificationTaskListView.vue')
 const AdminAppealListView = () => import('@/views/admin/AdminAppealListView.vue')
+const AdminSettlementView = () => import('@/views/admin/AdminSettlementView.vue')
+const AdminInventoryView = () => import('@/views/admin/AdminInventoryView.vue')
 const ModulePlaceholderView = () => import('@/views/ModulePlaceholderView.vue')
 const NotFoundView = () => import('@/views/public/NotFoundView.vue')
 
@@ -233,6 +235,18 @@ export const routes: RouteRecordRaw[] = [
         name: 'admin-appeals',
         component: AdminAppealListView,
         meta: { title: '订单申诉', area: 'admin', requiresAuth: true, roles: ['PLATFORM_ADMIN'] },
+      },
+      {
+        path: 'settlements',
+        name: 'admin-settlements',
+        component: AdminSettlementView,
+        meta: { title: '结算与对账', area: 'admin', requiresAuth: true, roles: ['PLATFORM_ADMIN'] },
+      },
+      {
+        path: 'inventory',
+        name: 'admin-inventory',
+        component: AdminInventoryView,
+        meta: { title: '卡券库存', area: 'admin', requiresAuth: true, roles: ['PLATFORM_ADMIN'] },
       },
     ],
   },

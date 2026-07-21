@@ -8,7 +8,7 @@
 4. 在 `frontend` 执行 `npm install` 和 `npm run dev`。
 5. 访问 `http://localhost:5173`；后端启动时自动执行 Flyway。
 
-第五阶段后端会声明 durable direct exchange `shouka.card.verify`、主队列 `shouka.card.verify.tasks` 和路由键 `card.verify.requested`，并启动消费者。为兼容第四阶段已存在的队列，主队列声明参数保持不变。重试耗尽的任务显式发布到独立 durable exchange `shouka.card.verify.dead`、队列 `shouka.card.verify.dead.tasks` 和路由键 `card.verify.dead`。
+后端会声明 durable direct exchange `shouka.card.verify`、主队列 `shouka.card.verify.tasks` 和路由键 `card.verify.requested`，并启动消费者。为兼容既有队列，主队列声明参数保持不变。重试耗尽的任务显式发布到独立 durable exchange `shouka.card.verify.dead`、队列 `shouka.card.verify.dead.tasks` 和路由键 `card.verify.dead`。第六阶段结算、模拟支付、对账与库存均在应用和 MySQL 内完成，不增加消息队列资源。
 
 ## 认证配置
 
@@ -64,10 +64,11 @@ Runner 只在用户不存在时创建 BCrypt 密码，并确保分配 `PLATFORM_
 2. 单实例执行 Flyway 迁移并检查 `flyway_schema_history`。
 3. 确认 RabbitMQ 用户具备声明 exchange/queue、绑定、消费和发布权限，再发布后端并检查 `/actuator/health`。
 4. 发布前端静态文件，配置 `/api` 反向代理。
-5. 验证登录、角色 403、实名、收款账户、报价、订单提交、自动验卡、人工风控、冻结申诉和用户/管理端查询关键流程。
-6. 检查 Flyway V1 至 V5.1 均成功；核对 `card_verify_task` 新字段、四张 V5 新表，以及订单风险上下文摘要字段和索引。
+5. 验证登录、角色 403、实名、收款账户、报价、订单提交、自动验卡、人工风控、冻结申诉、结算支付、失败重试、用户结算结果和库存流转关键流程。
+6. 检查 Flyway V1 至 V6 均成功；核对 V6 八张结算/支付/财务/对账/库存表、唯一约束、外键和查询索引。
 7. 检查 `shouka.card.verify.tasks` 有消费者且无异常积压；构造可重试系统异常后确认三条验卡记录、任务 `DEAD`、订单 `VERIFY_FAILED`，并在 `shouka.card.verify.dead.tasks` 看到一条死信。
 8. 抽样确认消息和数据库审计不包含输入的卡号或卡密明文，并验证控制字符输入返回 HTTP 400。
+9. 验证同结算同键重放、新键重放均不重复成功付款；失败支付换新键可成功，财务流水和对账各只有一条，库存成本合计等于结算金额。
 
 ## 生产注意事项
 
@@ -78,6 +79,8 @@ Runner 只在用户不存在时创建 BCrypt 密码，并确保分配 `PLATFORM_
 - RabbitMQ 主队列和死信队列必须持久化，并对积压、消费者数量、磁盘和内存设置告警；死信只能在保留审计后由受控流程重放。
 - 发布失败返回 503，客户端必须使用原幂等键重试；消费者按 `messageId` 和持久化任务终态幂等处理重复消息。
 - 风控金额和频率阈值必须按业务量校准并通过配置注入，变更时保留审批记录；本地模拟 Provider 不得作为真实资金业务的验卡依据。
+- `MockPaymentProvider` 只用于开发验收，不连接真实资金渠道；生产接入前必须实现签名验签、超时、限额、回调幂等、冲正退款和人工复核。
+- 资金流水、对账和库存需要持续监控唯一约束冲突、金额差异和终态库存异常；任何自动修复都必须保留审计记录。
 - 生产反向代理只允许受控网关设置转发地址，并按框架可信代理配置确定应用可见客户端 IP；不得直接信任公网请求自行提供的转发头。
 - Actuator 只暴露 `health` 和 `info`，健康详情不可公开。
 - JWT 密钥轮换会使旧 Access Token 失效；泄露时同时撤销数据库 Refresh Token。
