@@ -2,64 +2,80 @@
 
 ## 第一阶段：项目初始化与基础环境
 
-状态：已完成，代码、自动化测试、构建、Docker 基础设施和本机运行验收全部通过
+状态：已完成并推送 `stage/01-project-init`
 
 ### 已完成功能
 
-- 前后端工程与基础目录已建立。
-- Docker Compose、环境变量模板与应用示例配置已建立。
-- 统一响应、全局异常、请求 ID、基础日志、Swagger 和 Spring Security 框架已实现。
-- Flyway V1 基础用户、角色、权限和关联表迁移已实现。
-- 公开、认证和平台管理员权限测试接口已实现。
-- 公共、个人、企业和管理端布局与一级路由已实现。
+- 前后端工程、Docker Compose 和环境变量模板。
+- 统一响应、异常、请求 ID、日志、Swagger 与 Spring Security 基础框架。
+- Flyway V1 用户、角色、权限及关联表。
+- 公共、个人、企业和管理端基础布局与路由。
+
+### 验收记录
+
+- 后端 8 个测试、打包、前端 2 个测试、lint 和构建通过。
+- MySQL、Redis、RabbitMQ、后端、前端和桌面/移动浏览器运行通过。
+- 分支 `stage/01-project-init` 已提交并推送远端。
+
+---
+
+## 第二阶段：用户认证与权限
+
+状态：已完成，代码、自动化测试、构建、真实基础设施、API 和浏览器验收全部通过
+
+### 已完成功能
+
+- 手机号注册、配置化模拟短信验证码和 BCrypt 密码登录。
+- JWT Access Token、48 字节随机 Refresh Token、SHA-256 存储与原子轮换。
+- 退出登录、Redis Access Token 黑名单和登录失败限制。
+- 用户资料、实时数据库角色加载和 USER/PLATFORM_ADMIN 权限边界。
+- 实名提交、状态机、管理员审核、敏感字段加密/脱敏和礼品卡提交资格门禁。
+- 收款账户列表、新增、默认切换、删除、实名姓名一致性和重复校验。
+- 前端登录/注册、用户中心、实名、收款账户、管理端总览和实名审核页面。
+- Axios Bearer 注入、401 单次合并刷新、Pinia 会话和前端角色路由守卫。
 
 ### 新增或修改文件
 
-- 根目录：`README.md`、`.env.example`、`.gitignore`、`docker-compose.yml`。
-- 后端：Maven 配置、Java 基础框架、资源配置、Flyway 迁移和测试。
-- 前端：Vue 3 工程、布局、路由、API/类型/Store、样式和测试。
-- 文档：PRD、架构、数据库、API、部署、安全、测试报告和阶段进度。
+- 后端：`auth`、`user` 模块，JWT 过滤器，配置、加密、摘要、脱敏工具及第二阶段测试。
+- 数据库：`V2__auth_user_identity_payment.sql`。
+- 前端：认证/用户 API、会话 Store、角色路由、公共/个人/管理页面与响应式样式。
+- 配置：`.env.example`、`application.yml`、`application-example.yml`、Maven JWT 依赖。
+- 文档：README、PRD、架构、数据库、API、安全、部署、测试报告和阶段进度。
 
 ### 数据库变更
 
-- 新增 `sys_user`、`sys_role`、`sys_permission`、`sys_user_role`、`sys_role_permission`。
-- 新增七类角色和第一阶段权限测试项。
+- `sys_user` 新增昵称、最近登录和密码更新时间。
+- 新增 `auth_refresh_token`、`user_identity_verification`、`user_payment_account`。
+- 新增用户资料、实名、收款账户和管理员实名审核权限。
+- 密码 BCrypt；身份证/账户 AES-256-GCM；Refresh Token/账户摘要 SHA-256。
 
 ### 测试与构建
 
-- `mvn -B clean test`：通过，8 个测试全部成功。
-- `mvn -B clean package`：通过，可执行 JAR 已生成。
-- `npm run test`：通过，2 个测试全部成功。
-- `npm run lint`：通过，0 错误、0 告警。
-- `npm run build`：通过，按需加载后的主入口 JS 为 109.23 kB。
-- 测试配置后端独立启动：通过。
-- 公开接口：200；未认证受保护接口：401；无权限接口：集成测试返回 403。
-- Swagger：200；OpenAPI 3.1 文档可读取；Actuator：`UP`。
-- 前端开发服务器：`/`、`/user`、`/enterprise`、`/admin` 均返回 200。
-- Docker Desktop 4.83.0、Engine 29.6.2、Compose v5.3.1：启动正常。
-- MySQL 8.4、Redis 7.4、RabbitMQ 4.1：三个容器健康检查全部通过。
-- Flyway：V1 迁移执行成功，5 张基础业务表及历史表已创建。
-- 生产配置后端：Java 17 JAR 启动成功，真实连接 MySQL、Redis 和 RabbitMQ。
-- 前端代理公开接口：200/`UP`；未认证受保护接口：401；Actuator：`UP`。
-- 浏览器视觉验收：1440×900 与 390×844 均非空且无重叠或横向溢出；移动菜单和三个业务路由通过。
+- `mvn -B clean test`：20/20 通过。
+- `mvn -B clean package`：20/20 通过并生成可执行 JAR。
+- `npm run test`：4/4 通过。
+- `npm run lint`：0 错误、0 告警。
+- `vue-tsc -b --force`：通过。
+- `npm run build`：通过，3503 个模块，12.37 秒。
+- Docker 三项基础设施 healthy；Flyway V2 在 MySQL 8.4 执行成功。
+- 真实 API 从注册到退出闭环通过，401/403/400/409 边界符合预期。
+- 数据库核验 BCrypt、非明文、UTF-8、AES 密文和 64 位 SHA-256 全部通过。
+- 浏览器 1440×900、390×844 页面非空、无横向溢出/重叠，控制台 0 error/warn。
 
 ### 已知问题与风险
 
-- 当前 Windows 沙箱会阻止 JDK zipfs 对 classpath JAR 执行 `toRealPath`；项目使用 Eclipse Java 编译器完成本环境构建，运行时仍为 Java 17。
-- 当前 Flyway 版本提示官方测试支持到 MySQL 8.1；本次 MySQL 8.4 校验和 V1 迁移均成功。
-- GitHub HTTPS Git 传输仍不稳定；已完成的阶段分支通过临时 SSH 部署密钥推送，密钥随后已删除。
+- Flyway 当前版本提示官方验证到 MySQL 8.1；MySQL 8.4 的 V1/V2 实际迁移和重启校验均成功。
+- 当前 AES 密钥版本可标识但解密只加载单一活动密钥，生产轮换前需要实现密钥环。
+- RabbitMQ 在本阶段只做健康检查，业务消息从后续验卡阶段开始使用。
 
 ### Git 提交记录
 
-- 分支：`stage/01-project-init`。
-- 首次提交：`39e39b7b0322c9f1d259af8da478d579d554aedd`，`chore: 完成第一阶段项目初始化`。
-- 提交身份：仓库本地使用中性身份 `Codex Agent <codex-agent@local.invalid>`，未修改用户全局 Git 配置。
-- 远端：`origin/stage/01-project-init` 已推送并跟踪，本地与远端阶段实现提交均为 `09bec8f51ceff7cdea7ed730982acd4a5b0db5f2`。
-- 推送后已删除临时部署密钥；远端不保留为本次推送创建的额外密钥。
+- 分支：`stage/02-auth-user`。
+- 阶段提交信息：`feat: 完成第二阶段用户认证与权限`。
+- 远端基准：`origin/stage/02-auth-user`，本地分支通过 upstream 跟踪该阶段分支。
 
 ### 下一阶段入口条件
 
-- 第一阶段测试与构建通过（已满足）。
-- Docker 环境中 MySQL、Redis、RabbitMQ 与后端健康检查通过（已满足）。
-- Flyway V1、Swagger、Actuator、前端代理和桌面/移动页面验收通过（已满足）。
-- 阶段分支已提交并推送（已满足），可以进入第二阶段。
+- 第二阶段自动化测试、构建、真实基础设施和浏览器验收已满足。
+- 本分支完成 Git 提交并推送后，可以从该提交创建 `stage/03-card-quotation`。
+- 第三阶段只进入卡券目录与报价，不提前实现订单、验卡、结算或库存。

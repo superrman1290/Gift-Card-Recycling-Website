@@ -1,52 +1,78 @@
 # 测试报告
 
-## 测试范围
+## 第二阶段测试范围
 
-第一阶段覆盖统一响应、请求 ID、Spring Security 401/403、公开与受保护接口、Flyway 基础角色数据、前端金额格式化、前端类型检查、生产构建，以及 Docker 基础设施和前后端本机运行验收。
+覆盖手机号注册、模拟短信、BCrypt 登录、失败锁定、JWT 签发/解析/过期、Refresh Token 哈希与轮换、退出黑名单、用户/管理员授权、实名状态机、实名门禁、AES-GCM、收款账户姓名/加密/默认规则，以及前端登录、角色路由、页面状态和响应式布局。
 
 ## 自动化测试
 
 | 项目 | 命令 | 结果 |
 | --- | --- | --- |
-| 后端单元与集成测试 | `mvn -B clean test` | 通过，8/8，0 失败，0 错误 |
-| 后端打包 | `mvn -B clean package` | 通过，生成可执行 Spring Boot JAR |
-| 前端单元测试 | `npm run test` | 通过，2/2 |
-| 前端静态检查 | `npm run lint` | 通过，0 错误，0 告警 |
-| 前端生产构建 | `npm run build` | 通过，主入口 JS 109.23 kB，gzip 42.76 kB |
+| 后端单元与集成测试 | `mvn -B clean test` | 通过，20/20，0 失败、0 错误 |
+| 后端打包 | `mvn -B clean package` | 通过，20/20 并生成可执行 JAR |
+| 前端单元测试 | `npm run test` | 通过，4/4 |
+| 前端静态检查 | `npm run lint` | 通过，0 错误、0 告警 |
+| 前端类型检查 | `vue-tsc -b --force` | 通过 |
+| 前端生产构建 | `npm run build` | 通过，3503 个模块，12.37 秒 |
 
-## 运行验收
+后端 20 个测试包括：
+
+- 10 个第二阶段 Service/安全单元测试。
+- 2 个第二阶段业务集成场景。
+- 8 个第一阶段响应、安全和基础集成回归测试。
+
+## 真实基础设施
 
 | 服务 | 结果 |
 | --- | --- |
-| Docker | Docker Desktop 4.83.0、Engine 29.6.2、Compose v5.3.1，WSL 2 Linux 引擎正常 |
-| MySQL | `mysql:8.4` 容器健康；Flyway V1 执行成功，历史记录 `success=1`，5 张基础业务表已创建 |
-| Redis | `redis:7.4-alpine` 容器健康；使用配置密码执行 `PING` 返回 `PONG` |
-| RabbitMQ | `rabbitmq:4.1-management-alpine` 容器健康；`rabbitmq-diagnostics -q ping` 返回成功 |
-| 后端 | Java 17 生产配置 JAR 启动通过；经前端代理访问公开接口 200，匿名受保护接口 401 |
-| Swagger | `/swagger-ui/index.html` 返回 200，`/v3/api-docs` 返回有效 OpenAPI 3.1 文档 |
-| Actuator | `/actuator/health` 返回 `{"status":"UP"}` |
-| 前端 | Vite 开发服务器监听 5173；`/`、`/user`、`/enterprise`、`/admin` 均完成组件挂载且无浏览器错误 |
+| MySQL | `mysql:8.4` healthy；Flyway V2 成功，历史版本为 2 |
+| Redis | `redis:7.4-alpine` healthy；短信、失败计数和黑名单完成真实流程验证 |
+| RabbitMQ | `rabbitmq:4.1-management-alpine` healthy；本阶段不发送业务消息 |
+| 后端 | Java 17 JAR 启动，Actuator 为 `UP`，无默认内存用户 |
+| 前端 | Vite 7.3.6 监听 5173，代理真实后端正常 |
 
-## 前端视觉验收
+## 真实 API 闭环
 
-- 使用 Codex 内置浏览器的 Playwright 接口完成实际页面检查。
-- 桌面视口 1440×900：首页非空，内容正确框定，无元素重叠。
-- 移动视口 390×844：首页非空，无横向滚动或文本溢出。
-- 移动菜单展开后三项导航全部可见；三个业务路由完成懒加载，页面标题与一级标题正确。
-- 页面与三个业务路由均未记录浏览器 `error` 或 `warning` 日志。
+使用 Docker MySQL/Redis 与生产配置完成以下结果：
 
-## 已发生并处理的问题
+| 验收点 | HTTP/结果 |
+| --- | --- |
+| 匿名访问用户资料 | 401 |
+| 发送验证码、注册、查询资料 | 200 |
+| 实名审核前提交资格 | 403 |
+| 提交实名 | 200 |
+| 普通用户访问管理端 | 403 |
+| 管理员登录、列表、审核 | 200 |
+| 实名审核后提交资格 | 200 |
+| 错误收款姓名 | 400 |
+| 正确收款姓名 | 200，返回脱敏账号 |
+| Refresh Token 轮换 | 200，替代令牌不同 |
+| 旧 Refresh Token 重放 | 401 |
+| 退出后 Access Token | 401 |
 
-1. 本机 Java 进程首次无法解析 Maven Central；使用任务级 JDK hosts 映射后依赖可下载，未修改系统 hosts。
-2. 当前 Windows 沙箱中，JDK zipfs 关闭 classpath JAR 时调用 `toRealPath` 被拒绝，标准 javac 在全部 class 生成后退出失败。Maven 编译插件改用支持 Java 17 的 Eclipse 编译器后，`clean test` 与 `clean package` 均通过；应用运行时仍为 Java 17。
-3. npm 默认缓存目录无写权限且便携 Node 未进入子进程 PATH；将缓存与 PATH 限定到任务临时目录后安装成功。
-4. 旧 Lucide Vue 包已弃用，已迁移至 `@lucide/vue` 1.x。
-5. Element Plus 首次全量注册导致约 1 MB 主包；改为按需组件解析并启用路由懒加载后，主入口降至 109.23 kB。
-6. 两次 Spring Boot Maven 运行命令未将测试配置置于优先类路径，均按 MySQL 配置启动并因当时本机无 MySQL 失败；Docker 基础设施就绪后，生产配置 JAR 已完成真实依赖启动验收。
-7. GitHub HTTPS Git 传输持续超时；阶段分支最终通过仓库级临时 SSH 部署密钥推送并核对 SHA，随后删除远端部署密钥和本地临时密钥。
-8. Windows 10 初次执行 `wsl --install` 停在 0%；改为启用 WSL 与虚拟机平台组件并使用 `--web-download` 后，WSL 2 安装成功。
-9. Docker 刚安装后当前进程的 `PATH` 未刷新，首次拉取镜像找不到 `docker-credential-desktop`；临时补充 Docker 程序目录后拉取和启动成功。
+数据库只读核验全部通过：BCrypt 前缀、密码非明文、中文 UTF-8、身份证/账户非明文、账户与 Refresh Token 摘要长度 64。
 
-## 阻塞项
+## 浏览器验收
 
-当前无第一阶段阻塞项。运行日志提示当前 Flyway 版本官方测试支持到 MySQL 8.1，而本机使用 MySQL 8.4；本次校验和 V1 迁移均成功，后续升级依赖时需继续关注官方兼容范围。
+- 登录页、个人中心、收款账户、管理端总览和实名审核列表均完成实际渲染与交互。
+- 普通用户直达 `/admin` 被前端角色守卫重定向回 `/user`。
+- 退出返回 `/login`；管理员登录进入 `/admin`。
+- 审核状态分段控件可切换，已通过列表只显示脱敏号码。
+- 时间统一显示为 `YYYY-MM-DD HH:mm:ss`。
+- 1440×900 与 390×844 均无横向溢出、文本重叠或空白画布；浏览器控制台 0 error/warn。
+
+## 已处理问题
+
+1. V2 首版使用 MySQL `AFTER` 和多列 `ALTER`，H2 迁移失败；拆为三条可移植语句。
+2. 收款账号脱敏集成测试的期望长度错误；按前 3、后 4、总长度不变修正。
+3. Spring Boot 自动生成未使用的内存用户；JWT-only 应用显式排除该自动配置。
+4. 折叠管理侧栏缺少可访问名称，移动顶部信息换行；补充名称/说明并收紧窄屏布局。
+5. 审核列表显示原始 ISO 时间；新增公共秒级格式化工具及测试。
+6. Element Plus `ElOption` 与当前 Vue 类型声明不兼容；三项固定账户类型改为分段控件。
+7. Windows PowerShell 5 默认请求编码导致一次中文运行脚本失真；改为显式 UTF-8 字节并通过数据库 HEX 核验。
+
+## 剩余风险
+
+- 当前 Flyway 版本提示官方验证到 MySQL 8.1，本机 MySQL 8.4 的 V1/V2 校验与迁移均成功。
+- 前端会话存于 `sessionStorage`，仍需持续通过 CSP、依赖审计和输出编码降低 XSS 风险。
+- 当前 AES 解密只支持单一活动版本；生产密钥轮换前需扩展为可读取旧版本的密钥环。

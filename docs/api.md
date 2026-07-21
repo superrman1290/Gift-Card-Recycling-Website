@@ -2,11 +2,11 @@
 
 ## 通用约定
 
-- 基础路径：`/api/v1`。
-- 内容类型：`application/json`。
+- 基础路径：`/api/v1`，内容类型：`application/json`。
+- 认证头：`Authorization: Bearer <access-token>`。
 - 可选请求头：`X-Request-Id`，仅接受 8 至 64 位字母、数字、点、下划线和连字符。
 - 响应头：`X-Request-Id`。
-- 完整 OpenAPI 文档：`/swagger-ui/index.html` 和 `/v3/api-docs`。
+- OpenAPI：`/swagger-ui/index.html`、`/v3/api-docs`。
 
 ## 统一响应
 
@@ -16,26 +16,114 @@
   "message": "success",
   "data": {},
   "requestId": "6c74fd7c-cc69-47eb-b215-219a30f51291",
-  "timestamp": "2026-07-20T14:30:00+08:00"
+  "timestamp": "2026-07-21T16:00:00+08:00"
 }
 ```
 
-## 第一阶段接口
+## 认证接口
 
 | 方法 | 路径 | 权限 | 用途 |
 | --- | --- | --- | --- |
-| GET | `/api/v1/public/ping` | 公开 | 后端连通性测试 |
-| GET | `/api/v1/protected/ping` | 已认证 | 认证边界测试 |
-| GET | `/api/v1/admin/test/permission` | PLATFORM_ADMIN | 角色边界测试 |
-| GET | `/api/v1/public/errors/sample` | 公开 | 统一业务异常格式测试 |
-| GET | `/actuator/health` | 公开 | 基础设施健康汇总，不展示内部详情 |
+| POST | `/auth/sms/register` | 公开 | 发送模拟注册验证码 |
+| POST | `/auth/register` | 公开 | 手机号、验证码和密码注册并返回令牌 |
+| POST | `/auth/login` | 公开 | 手机号和密码登录 |
+| POST | `/auth/refresh` | 公开 | 使用并轮换 Refresh Token |
+| POST | `/auth/logout` | 已认证 | 撤销 Refresh Token 并拉黑当前 Access Token |
+
+注册请求示例：
+
+```json
+{
+  "mobile": "13800138000",
+  "smsCode": "246810",
+  "password": "Example@123",
+  "nickname": "张三"
+}
+```
+
+登录、注册和刷新成功均返回 `tokenType`、`accessToken`、`expiresInSeconds`、`refreshToken`、`refreshTokenExpiresAt` 和脱敏用户信息。
+
+## 个人用户接口
+
+| 方法 | 路径 | 权限 | 用途 |
+| --- | --- | --- | --- |
+| GET | `/users/me` | USER | 当前用户资料、角色、实名状态、账户数 |
+| GET | `/users/me/submission-eligibility` | USER | 检查礼品卡提交资格 |
+| GET | `/users/me/identity` | USER | 查询实名状态 |
+| POST | `/users/me/identity` | USER | 提交或重新提交实名 |
+| GET | `/users/me/payment-accounts` | USER | 查询收款账户 |
+| POST | `/users/me/payment-accounts` | USER | 新增收款账户 |
+| PATCH | `/users/me/payment-accounts/{id}/default` | USER | 设置默认账户 |
+| DELETE | `/users/me/payment-accounts/{id}` | USER | 逻辑删除账户 |
+
+实名认证请求：
+
+```json
+{
+  "realName": "张三",
+  "idCardNo": "440101199001011234",
+  "idCardFrontFileId": 10001,
+  "idCardBackFileId": 10002
+}
+```
+
+材料编号当前可选，文件上传将在后续阶段接入。身份证号响应仅返回脱敏值。
+
+收款账户请求：
+
+```json
+{
+  "accountType": "ALIPAY",
+  "accountName": "张三",
+  "accountNo": "zhangsan@example.com"
+}
+```
+
+`accountType` 支持 `BANK_CARD`、`ALIPAY`、`WECHAT`。账户姓名必须匹配已通过实名，账号响应仅返回脱敏值。
+
+## 管理端接口
+
+| 方法 | 路径 | 权限 | 用途 |
+| --- | --- | --- | --- |
+| GET | `/admin/identity-verifications?status=PENDING` | PLATFORM_ADMIN | 按状态查询实名申请 |
+| PATCH | `/admin/identity-verifications/{id}` | PLATFORM_ADMIN | 通过或拒绝待审核申请 |
+
+审核请求：
+
+```json
+{
+  "result": "REJECTED",
+  "remark": "证件信息不清晰"
+}
+```
+
+`result` 为 `APPROVED` 或 `REJECTED`；拒绝时 `remark` 必填。
+
+## 基础接口
+
+| 方法 | 路径 | 权限 | 用途 |
+| --- | --- | --- | --- |
+| GET | `/public/ping` | 公开 | 后端连通性测试 |
+| GET | `/protected/ping` | 已认证 | 认证边界测试 |
+| GET | `/admin/test/permission` | PLATFORM_ADMIN | 角色边界测试 |
+| GET | `/actuator/health` | 公开 | 健康状态，不展示内部详情 |
 
 ## 错误代码
 
 | code | HTTP | 含义 |
 | --- | --- | --- |
 | 40000 | 400 | 请求参数或业务校验失败 |
+| 40001 | 400 | 验证码错误或过期 |
+| 40002 | 400 | 收款账户姓名与实名不一致 |
 | 40100 | 401 | 未认证 |
+| 40101 | 401 | 手机号或密码错误 |
+| 40102 | 401 | Token 无效、过期、已轮换或已退出 |
 | 40300 | 403 | 无访问权限 |
+| 40301 | 403 | 用户账号不可用 |
+| 40302 | 403 | 未通过实名认证 |
+| 40401/40402 | 404 | 实名或收款账户不存在 |
+| 40901 | 409 | 手机号已注册 |
+| 40902 | 409 | 实名状态冲突 |
+| 40903 | 409 | 收款账户重复 |
+| 42901 | 429 | 登录失败次数达到限制 |
 | 50000 | 500 | 未预期系统错误 |
-

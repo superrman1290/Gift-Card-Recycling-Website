@@ -2,19 +2,32 @@
 import { computed } from 'vue'
 import {
   ArrowLeft,
+  BadgeCheck,
   Building2,
   LayoutDashboard,
+  LogOut,
   PanelLeftClose,
   PanelLeftOpen,
 } from '@lucide/vue'
+import { ElMessage } from 'element-plus'
+import { useRouter } from 'vue-router'
 
 import { useAppStore } from '@/stores/app'
+import { useAuthStore } from '@/stores/auth'
 
 const props = defineProps<{ mode: 'enterprise' | 'admin' }>()
 const appStore = useAppStore()
+const authStore = useAuthStore()
+const router = useRouter()
 
 const title = computed(() => (props.mode === 'enterprise' ? '企业工作台' : '运营后台'))
 const areaIcon = computed(() => (props.mode === 'enterprise' ? Building2 : LayoutDashboard))
+
+async function signOut() {
+  await authStore.logout()
+  ElMessage.success('已安全退出')
+  await router.push('/login')
+}
 </script>
 
 <template>
@@ -25,9 +38,18 @@ const areaIcon = computed(() => (props.mode === 'enterprise' ? Building2 : Layou
         <span v-show="!appStore.sidebarCollapsed">收卡网</span>
       </RouterLink>
       <nav class="workspace-nav" aria-label="工作台导航">
-        <RouterLink :to="`/${mode}`">
+        <RouterLink :to="`/${mode}`" aria-label="总览" title="总览">
           <component :is="areaIcon" :size="19" />
           <span v-show="!appStore.sidebarCollapsed">总览</span>
+        </RouterLink>
+        <RouterLink
+          v-if="mode === 'admin'"
+          to="/admin/identity-reviews"
+          aria-label="实名认证"
+          title="实名认证"
+        >
+          <BadgeCheck :size="19" />
+          <span v-show="!appStore.sidebarCollapsed">实名认证</span>
         </RouterLink>
       </nav>
     </aside>
@@ -40,10 +62,16 @@ const areaIcon = computed(() => (props.mode === 'enterprise' ? Building2 : Layou
           </el-button>
         </el-tooltip>
         <strong>{{ title }}</strong>
+        <span class="workspace-user">{{ authStore.user?.nickname }}</span>
         <el-tooltip content="返回首页" placement="bottom">
           <RouterLink class="icon-link" to="/" aria-label="返回首页">
             <ArrowLeft :size="19" />
           </RouterLink>
+        </el-tooltip>
+        <el-tooltip content="退出登录" placement="bottom">
+          <button class="icon-command" type="button" aria-label="退出登录" @click="signOut">
+            <LogOut :size="18" />
+          </button>
         </el-tooltip>
       </header>
       <main class="workspace-content">

@@ -2,29 +2,65 @@
 
 ## 本地开发
 
-1. 从 `.env.example` 创建 `.env` 并更换所有密码和密钥。
-2. 执行 `docker compose up -d`。
-3. 执行 `docker compose ps`，等待 MySQL、Redis、RabbitMQ 健康。
-4. 在 `backend` 中执行 `mvn clean spring-boot:run`。
-5. 在 `frontend` 中执行 `npm install && npm run dev`。
+1. 从 `.env.example` 创建 `.env` 并替换所有密码和密钥。
+2. 执行 `docker compose up -d`，等待 MySQL、Redis、RabbitMQ healthy。
+3. 在 `backend` 执行 `mvn clean spring-boot:run`。
+4. 在 `frontend` 执行 `npm install` 和 `npm run dev`。
+5. 访问 `http://localhost:5173`；后端启动时自动执行 Flyway。
+
+## 认证配置
+
+| 变量 | 用途 | 默认/要求 |
+| --- | --- | --- |
+| JWT_SECRET | JWT HS256 密钥 | Base64，解码后至少 32 字节 |
+| JWT_ACCESS_TOKEN_EXPIRE_MINUTES | Access Token TTL | 30 |
+| JWT_REFRESH_TOKEN_EXPIRE_DAYS | Refresh Token TTL | 7 |
+| SMS_CODE_EXPIRE_MINUTES | 模拟验证码 TTL | 5 |
+| MOCK_SMS_CODE | 开发模拟验证码 | 6 位数字 |
+| MAX_LOGIN_FAILURES | 登录失败阈值 | 5 |
+| LOGIN_LOCK_MINUTES | 登录锁定时间 | 15 |
+| CARD_SECRET_KEY | 身份证/账户 AES 密钥 | Base64，解码后 32 字节 |
+| CARD_SECRET_KEY_VERSION | 密文版本 | `v1` |
+
+生成 32 字节 Base64 密钥示例：
+
+```powershell
+$bytes = New-Object byte[] 32
+[Security.Cryptography.RandomNumberGenerator]::Fill($bytes)
+[Convert]::ToBase64String($bytes)
+```
+
+每个用途必须独立生成密钥，不得复用输出。生产环境也可使用 OpenSSL 或 KMS 生成并托管。
+
+## 本地平台管理员
+
+开发或首次部署可设置：
+
+```text
+BOOTSTRAP_ADMIN_ENABLED=true
+BOOTSTRAP_ADMIN_MOBILE=<管理员手机号>
+BOOTSTRAP_ADMIN_PASSWORD=<强密码>
+```
+
+Runner 只在用户不存在时创建 BCrypt 密码，并确保分配 `PLATFORM_ADMIN`。生产首次引导完成后将开关设为 `false`。
 
 ## 配置注入
 
-本地后端可读取根目录 `.env`；容器环境由 Docker Compose 注入。生产环境不得分发 `.env` 文件，应使用部署平台的 Secret、Docker Secret、Kubernetes Secret 或云厂商密钥服务注入。
+本地后端读取项目根目录 `.env`；容器/生产环境应使用部署平台 Secret、Docker Secret、Kubernetes Secret 或云厂商 KMS 注入，禁止分发真实 `.env`。
 
-## 密钥管理
+## 发布流程
 
-- JWT 密钥至少 256 位，使用加密安全随机数生成。
-- 卡券 AES-256-GCM 密钥以 Base64 形式注入，版本由 `CARD_SECRET_KEY_VERSION` 标识。
-- 新版本密钥先加入解密密钥环，再切换写入版本；旧数据完成重加密后才能移除旧密钥。
-- 泄露时立即停用受影响版本、轮换 JWT 与卡券密钥、吊销会话、审计访问日志并重加密受影响数据。
-- 生产环境建议使用 KMS/HSM 保存主密钥，应用仅获得最小化解密权限。
+1. 备份 MySQL，确认 Redis 可用。
+2. 单实例执行 Flyway 迁移并检查 `flyway_schema_history`。
+3. 发布后端并检查 `/actuator/health`。
+4. 发布前端静态文件，配置 `/api` 反向代理。
+5. 验证登录、刷新、退出、角色 403、实名与收款账户关键流程。
 
 ## 生产注意事项
 
-- MySQL、Redis 和 RabbitMQ 使用托管服务或独立高可用集群，不直接暴露公网端口。
-- 前端静态文件由 Web 服务器或 CDN 托管，`/api` 反向代理到后端。
-- TLS 在入口网关终止，并对内部敏感链路启用加密。
-- Flyway 迁移在发布步骤中单实例执行，执行前完成备份。
-- Actuator 仅暴露 `health` 和 `info`，健康详情不可公开。
-
+- MySQL、Redis、RabbitMQ 使用托管服务或独立高可用集群，不暴露公网端口。
+- TLS 在入口网关终止，内部敏感链路也应加密。
+- Redis 必须持久化或采用高可用策略，避免黑名单与登录限制意外丢失。
+- Actuator 只暴露 `health` 和 `info`，健康详情不可公开。
+- JWT 密钥轮换会使旧 Access Token 失效；泄露时同时撤销数据库 Refresh Token。
+- AES 密钥先加入解密密钥环，再切换写入版本，完成旧数据重加密后才能删除旧版本。

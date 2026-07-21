@@ -1,5 +1,7 @@
 import 'vue-router'
 
+import type { UserRole } from '@/types/auth'
+
 export {}
 
 declare module 'vue-router' {
@@ -7,7 +9,7 @@ declare module 'vue-router' {
     title: string
     area: 'public' | 'user' | 'enterprise' | 'admin'
     requiresAuth?: boolean
-    roles?: string[]
+    roles?: UserRole[]
+    guestOnly?: boolean
   }
 }
-

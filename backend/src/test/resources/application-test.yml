@@ -25,8 +25,24 @@ management:
     redis:
       enabled: false
 
+app:
+  auth:
+    jwt-secret: dGVzdC1qd3Qtc2VjcmV0LWtleS0zMi1ieXRlcy1sb25nISE=
+    access-token-expire-minutes: 30
+    refresh-token-expire-days: 7
+    sms-code-expire-minutes: 5
+    mock-sms-code: "246810"
+    max-login-failures: 5
+    login-lock-minutes: 15
+  crypto:
+    key: MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=
+    key-version: test-v1
+  bootstrap-admin:
+    enabled: true
+    mobile: "13900000000"
+    password: "Admin@Test123"
+
 logging:
   level:
     root: WARN
     com.shouka: INFO
-

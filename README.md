@@ -1,11 +1,11 @@
 # 收卡网
 
-收卡网是面向个人用户与企业客户的礼品卡回收转让平台。本仓库当前完成第一阶段“项目初始化与基础环境”，提供可运行的前后端骨架、基础设施编排、数据库迁移、安全边界和自动化测试；注册、登录、报价、订单、验卡、风控、结算与库存尚未实现。
+收卡网是面向个人用户与企业客户的礼品卡回收转让平台。当前已完成第二阶段“用户认证与权限”：手机号注册、模拟短信、BCrypt 登录、JWT/Refresh Token 生命周期、实名审核、收款账户和前后端角色守卫均可运行；卡券目录、报价、订单、验卡、结算与库存将在后续阶段实现。
 
 ## 技术栈
 
 - 前端：Vue 3、TypeScript、Vite、Element Plus、Pinia、Vue Router、Axios。
-- 后端：Java 17、Spring Boot 3、Spring Security 6、MyBatis-Plus、Flyway、Springdoc OpenAPI。
+- 后端：Java 17、Spring Boot 3、Spring Security 6、MyBatis-Plus、Flyway、Spring Data Redis、Springdoc OpenAPI。
 - 基础设施：MySQL 8、Redis、RabbitMQ、Docker Compose。
 
 ## 项目目录
@@ -23,36 +23,35 @@ shouka-platform
 
 ## 环境要求
 
-- JDK 17。
-- Maven 3.9 或更高版本。
+- JDK 17、Maven 3.9 或更高版本。
 - Node.js 20 LTS 或更高版本、npm 10 或更高版本。
 - Docker Desktop 或 Docker Engine，支持 Docker Compose v2。
 
-## 启动步骤
+## 本地启动
 
-1. 创建本地环境文件。
+1. 创建本地配置并替换全部占位密码和密钥。
 
    ```powershell
    Copy-Item .env.example .env
    ```
 
-2. 将 `.env` 中所有 `replace-with-*` 替换为本地随机密钥或强密码。
+   `JWT_SECRET` 为 Base64 编码且解码后至少 32 字节；`CARD_SECRET_KEY` 为 Base64 编码且解码后正好 32 字节。模拟短信验证码由 `MOCK_SMS_CODE` 配置。
 
-3. 启动基础设施。
+2. 启动基础设施并等待健康检查通过。
 
    ```bash
    docker compose up -d
    docker compose ps
    ```
 
-4. 启动后端。后端会从项目根目录的 `.env` 读取本地环境变量，并由 Flyway 初始化基础表。
+3. 启动后端。Flyway 会自动执行 V1、V2 迁移。
 
    ```bash
    cd backend
    mvn clean spring-boot:run
    ```
 
-5. 启动前端。
+4. 启动前端。
 
    ```bash
    cd frontend
@@ -60,7 +59,7 @@ shouka-platform
    npm run dev
    ```
 
-## 默认端口
+## 服务地址
 
 | 服务 | 地址或端口 |
 | --- | --- |
@@ -71,6 +70,14 @@ shouka-platform
 | Redis | localhost:6379 |
 | RabbitMQ | localhost:5672 |
 | RabbitMQ 管理后台 | http://localhost:15672 |
+
+## 第二阶段入口
+
+- 注册页：`/register`，开发环境验证码取自 `MOCK_SMS_CODE`。
+- 登录页：`/login`，个人用户登录后进入 `/user`。
+- 实名与收款账户：`/user/identity`、`/user/payment-accounts`。
+- 运营后台：`/admin`，实名审核位于 `/admin/identity-reviews`。
+- 本地平台管理员仅在 `BOOTSTRAP_ADMIN_ENABLED=true` 时按环境变量创建，不在源码中内置密码。
 
 ## 测试与构建
 
@@ -85,27 +92,14 @@ npm run lint
 npm run build
 ```
 
-后端测试使用 H2 的 MySQL 兼容模式验证 Flyway 与 Web/Security 集成，不替代 Docker 中 MySQL、Redis 和 RabbitMQ 的运行验收。
+后端测试使用 H2 MySQL 兼容模式验证迁移与业务集成；阶段验收还必须使用 Docker 中的真实 MySQL、Redis 完成运行验证。
 
-## 演示账号
+## 安全说明
 
-第一阶段不提供演示账号，也不内置固定密码。认证用户、JWT 与演示数据将在第二阶段实现。
+- Access Token 默认 30 分钟，Refresh Token 默认 7 天并在每次刷新时轮换。
+- 数据库只保存 Refresh Token 的 SHA-256，不保存原始令牌。
+- 身份证号与收款账号使用 AES-256-GCM 加密，API 仅返回脱敏值。
+- 退出后当前 Access Token 写入 Redis 黑名单直至过期。
+- 连续登录失败达到阈值后由 Redis 临时锁定手机号。
 
-## 常见问题
-
-### 后端启动时报数据库连接失败
-
-确认 `.env` 已创建、密码不再是模板值，并执行 `docker compose ps` 检查三个容器的健康状态。
-
-### 访问受保护接口返回 401
-
-这是第一阶段预期行为。`GET /api/v1/public/ping` 公开，`/api/v1/protected/**` 需要认证，`/api/v1/admin/**` 还需要平台管理员角色。
-
-### Swagger 页面无法访问
-
-先确认后端已监听 8080 端口，再访问 `/swagger-ui/index.html`。Swagger 与 `/v3/api-docs` 已加入安全白名单。
-
-### Flyway 校验失败
-
-不要修改已执行的迁移文件。新增数据库变更时创建下一版本迁移；仅本地可丢弃环境可通过删除 MySQL 数据卷重新初始化。
-
+完整接口、安全和部署说明见 `docs/api.md`、`docs/security.md` 与 `docs/deployment.md`。

@@ -1,9 +1,20 @@
 import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
 
+import { useAuthStore } from '@/stores/auth'
+import type { UserRole } from '@/types/auth'
+
 const PublicLayout = () => import('@/layouts/PublicLayout.vue')
 const UserLayout = () => import('@/layouts/UserLayout.vue')
 const WorkspaceLayout = () => import('@/layouts/WorkspaceLayout.vue')
 const HomeView = () => import('@/views/public/HomeView.vue')
+const LoginView = () => import('@/views/public/LoginView.vue')
+const RegisterView = () => import('@/views/public/RegisterView.vue')
+const UserDashboardView = () => import('@/views/user/UserDashboardView.vue')
+const ProfileView = () => import('@/views/user/ProfileView.vue')
+const IdentityView = () => import('@/views/user/IdentityView.vue')
+const PaymentAccountsView = () => import('@/views/user/PaymentAccountsView.vue')
+const AdminDashboardView = () => import('@/views/admin/AdminDashboardView.vue')
+const IdentityReviewsView = () => import('@/views/admin/IdentityReviewsView.vue')
 const ModulePlaceholderView = () => import('@/views/ModulePlaceholderView.vue')
 const NotFoundView = () => import('@/views/public/NotFoundView.vue')
 
@@ -19,6 +30,18 @@ export const routes: RouteRecordRaw[] = [
         component: HomeView,
         meta: { title: '收卡网', area: 'public' },
       },
+      {
+        path: 'login',
+        name: 'login',
+        component: LoginView,
+        meta: { title: '登录', area: 'public', guestOnly: true },
+      },
+      {
+        path: 'register',
+        name: 'register',
+        component: RegisterView,
+        meta: { title: '注册', area: 'public', guestOnly: true },
+      },
     ],
   },
   {
@@ -29,9 +52,26 @@ export const routes: RouteRecordRaw[] = [
       {
         path: '',
         name: 'user-home',
-        component: ModulePlaceholderView,
-        props: { title: '个人中心', area: 'user' },
+        component: UserDashboardView,
         meta: { title: '个人中心', area: 'user', requiresAuth: true, roles: ['USER'] },
+      },
+      {
+        path: 'profile',
+        name: 'user-profile',
+        component: ProfileView,
+        meta: { title: '个人资料', area: 'user', requiresAuth: true, roles: ['USER'] },
+      },
+      {
+        path: 'identity',
+        name: 'user-identity',
+        component: IdentityView,
+        meta: { title: '实名认证', area: 'user', requiresAuth: true, roles: ['USER'] },
+      },
+      {
+        path: 'payment-accounts',
+        name: 'user-payment-accounts',
+        component: PaymentAccountsView,
+        meta: { title: '收款账户', area: 'user', requiresAuth: true, roles: ['USER'] },
       },
     ],
   },
@@ -69,10 +109,20 @@ export const routes: RouteRecordRaw[] = [
       {
         path: '',
         name: 'admin-home',
-        component: ModulePlaceholderView,
-        props: { title: '运营后台', area: 'admin' },
+        component: AdminDashboardView,
         meta: {
           title: '运营后台',
+          area: 'admin',
+          requiresAuth: true,
+          roles: ['PLATFORM_ADMIN'],
+        },
+      },
+      {
+        path: 'identity-reviews',
+        name: 'admin-identity-reviews',
+        component: IdentityReviewsView,
+        meta: {
+          title: '实名认证审核',
           area: 'admin',
           requiresAuth: true,
           roles: ['PLATFORM_ADMIN'],
@@ -92,6 +142,28 @@ const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes,
   scrollBehavior: () => ({ top: 0 }),
+})
+
+function defaultRoute(roles: UserRole[]): { name: string } {
+  if (roles.includes('PLATFORM_ADMIN')) return { name: 'admin-home' }
+  if (roles.includes('ENTERPRISE_ADMIN') || roles.includes('ENTERPRISE_MEMBER')) {
+    return { name: 'enterprise-home' }
+  }
+  if (roles.includes('USER')) return { name: 'user-home' }
+  return { name: 'home' }
+}
+
+router.beforeEach((to) => {
+  const authStore = useAuthStore()
+  if (to.meta.guestOnly && authStore.authenticated) return defaultRoute(authStore.roles)
+  if (to.meta.requiresAuth && !authStore.authenticated) {
+    return { name: 'login', query: { redirect: to.fullPath } }
+  }
+  const requiredRoles = to.meta.roles ?? []
+  if (requiredRoles.length > 0 && !authStore.hasRole(requiredRoles)) {
+    return defaultRoute(authStore.roles)
+  }
+  return true
 })
 
 router.afterEach((to) => {

@@ -72,7 +72,24 @@ management:
 info:
   app:
     name: ${spring.application.name}
-    stage: 01-project-init
+    stage: 02-auth-user
+
+app:
+  auth:
+    jwt-secret: ${JWT_SECRET}
+    access-token-expire-minutes: ${JWT_ACCESS_TOKEN_EXPIRE_MINUTES:30}
+    refresh-token-expire-days: ${JWT_REFRESH_TOKEN_EXPIRE_DAYS:7}
+    sms-code-expire-minutes: ${SMS_CODE_EXPIRE_MINUTES:5}
+    mock-sms-code: ${MOCK_SMS_CODE}
+    max-login-failures: ${MAX_LOGIN_FAILURES:5}
+    login-lock-minutes: ${LOGIN_LOCK_MINUTES:15}
+  crypto:
+    key: ${CARD_SECRET_KEY}
+    key-version: ${CARD_SECRET_KEY_VERSION:v1}
+  bootstrap-admin:
+    enabled: ${BOOTSTRAP_ADMIN_ENABLED:false}
+    mobile: ${BOOTSTRAP_ADMIN_MOBILE:}
+    password: ${BOOTSTRAP_ADMIN_PASSWORD:}
 
 logging:
   level:

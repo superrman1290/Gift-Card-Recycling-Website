@@ -15,17 +15,26 @@ spring:
     password: ${RABBITMQ_PASSWORD}
 
 app:
-  jwt:
-    secret: ${JWT_SECRET}
+  auth:
+    jwt-secret: ${JWT_SECRET}
     access-token-expire-minutes: ${JWT_ACCESS_TOKEN_EXPIRE_MINUTES}
     refresh-token-expire-days: ${JWT_REFRESH_TOKEN_EXPIRE_DAYS}
-  card-secret:
+    sms-code-expire-minutes: ${SMS_CODE_EXPIRE_MINUTES}
+    mock-sms-code: ${MOCK_SMS_CODE}
+    max-login-failures: ${MAX_LOGIN_FAILURES}
+    login-lock-minutes: ${LOGIN_LOCK_MINUTES}
+  crypto:
     key: ${CARD_SECRET_KEY}
-    version: ${CARD_SECRET_KEY_VERSION}
-  file-storage:
-    type: ${FILE_STORAGE_TYPE}
-    local-path: ${FILE_STORAGE_LOCAL_PATH}
-  provider:
-    payment-type: ${PAYMENT_PROVIDER_TYPE}
-    card-verify-type: ${CARD_VERIFY_PROVIDER_TYPE}
+    key-version: ${CARD_SECRET_KEY_VERSION}
+  bootstrap-admin:
+    enabled: ${BOOTSTRAP_ADMIN_ENABLED:false}
+    mobile: ${BOOTSTRAP_ADMIN_MOBILE:}
+    password: ${BOOTSTRAP_ADMIN_PASSWORD:}
 
+file-storage:
+  type: ${FILE_STORAGE_TYPE}
+  local-path: ${FILE_STORAGE_LOCAL_PATH}
+
+provider:
+  payment-type: ${PAYMENT_PROVIDER_TYPE}
+  card-verify-type: ${CARD_VERIFY_PROVIDER_TYPE}

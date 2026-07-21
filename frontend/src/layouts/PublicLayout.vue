@@ -1,8 +1,21 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { Building2, CircleUserRound, LayoutDashboard, Menu, X } from '@lucide/vue'
+import { Building2, CircleUserRound, LayoutDashboard, LogIn, LogOut, Menu, UserPlus, X } from '@lucide/vue'
+import { ElMessage } from 'element-plus'
+import { useRouter } from 'vue-router'
+
+import { useAuthStore } from '@/stores/auth'
 
 const menuOpen = ref(false)
+const authStore = useAuthStore()
+const router = useRouter()
+
+async function signOut() {
+  await authStore.logout()
+  menuOpen.value = false
+  ElMessage.success('已安全退出')
+  await router.push('/')
+}
 </script>
 
 <template>
@@ -30,15 +43,31 @@ const menuOpen = ref(false)
         aria-label="主要导航"
         @click="menuOpen = false"
       >
-        <RouterLink to="/user">
-          <CircleUserRound :size="18" />个人中心
-        </RouterLink>
-        <RouterLink to="/enterprise">
-          <Building2 :size="18" />企业工作台
-        </RouterLink>
-        <RouterLink to="/admin">
-          <LayoutDashboard :size="18" />运营后台
-        </RouterLink>
+        <template v-if="!authStore.authenticated">
+          <RouterLink to="/login">
+            <LogIn :size="18" />登录
+          </RouterLink>
+          <RouterLink to="/register">
+            <UserPlus :size="18" />注册
+          </RouterLink>
+        </template>
+        <template v-else>
+          <RouterLink v-if="authStore.roles.includes('USER')" to="/user">
+            <CircleUserRound :size="18" />个人中心
+          </RouterLink>
+          <RouterLink
+            v-if="authStore.roles.includes('ENTERPRISE_ADMIN') || authStore.roles.includes('ENTERPRISE_MEMBER')"
+            to="/enterprise"
+          >
+            <Building2 :size="18" />企业工作台
+          </RouterLink>
+          <RouterLink v-if="authStore.roles.includes('PLATFORM_ADMIN')" to="/admin">
+            <LayoutDashboard :size="18" />运营后台
+          </RouterLink>
+          <button class="nav-command" type="button" @click.stop="signOut">
+            <LogOut :size="18" />退出
+          </button>
+        </template>
       </nav>
     </header>
     <main class="public-main">

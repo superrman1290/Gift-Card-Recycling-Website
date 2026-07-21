@@ -4,7 +4,7 @@ import { ArrowRight, Building2, CircleUserRound, LayoutDashboard, ShieldCheck } 
 const entrances = [
   {
     title: '个人回收',
-    description: '个人礼品卡提交与订单处理',
+    description: '账户注册、实名认证与收款设置',
     path: '/user',
     icon: CircleUserRound,
     tone: 'green',
@@ -38,7 +38,7 @@ const entrances = [
       </p>
     </div>
     <div class="stage-status">
-      <ShieldCheck :size="20" />基础服务就绪
+      <ShieldCheck :size="20" />认证服务就绪
     </div>
   </section>
 
