@@ -26,15 +26,19 @@ public class RecoveryOrderApplicationService {
     }
 
     /** Creates or replays an idempotent order, then dispatches any persisted pending tasks. */
-    public OrderDetailResponse create(Long userId, CreateOrderRequest request) {
+    public OrderDetailResponse create(
+            Long userId, CreateOrderRequest request, OrderSubmissionContext context) {
         CreationOutcome outcome;
         try {
-            outcome = transactionService.create(userId, request);
+            outcome = transactionService.create(userId, request, context);
         } catch (DuplicateKeyException exception) {
             outcome = transactionService.resolveAfterConflict(userId, request);
         }
         dispatchService.dispatchPending(outcome.orderId());
         return readService.getForUser(userId, outcome.orderId());
+    }
+
+    public record OrderSubmissionContext(String ipAddress, String deviceFingerprint) {
     }
 
     /** Lists the current user's orders with pagination and an optional status filter. */

@@ -658,7 +658,7 @@ select {
 }
 
 .admin-summary {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
 .action-list {
@@ -1733,6 +1733,108 @@ select {
   color: var(--muted);
 }
 
+.risk-detail-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(290px, 0.6fr);
+  gap: 30px;
+  align-items: start;
+}
+
+.risk-detail-grid > section {
+  min-width: 0;
+}
+
+.risk-decision-panel {
+  padding: 22px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  display: grid;
+  gap: 13px;
+  background: var(--surface);
+}
+
+.risk-decision-panel h2,
+.appeal-panel h2 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.risk-decision-panel > label,
+.risk-review-form > label,
+.appeal-panel > label {
+  color: #4d5651;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.risk-decision-panel > .el-button,
+.appeal-panel > .el-button {
+  width: 100%;
+  min-height: 42px;
+}
+
+.risk-decision-panel dl,
+.risk-order-facts {
+  margin: 0;
+}
+
+.risk-decision-panel dl > div,
+.risk-order-facts > div {
+  min-height: 48px;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.risk-order-facts {
+  margin-top: 24px;
+  border-top: 1px solid var(--line);
+}
+
+.risk-decision-panel dt,
+.risk-order-facts dt {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.risk-decision-panel dd,
+.risk-order-facts dd {
+  max-width: 70%;
+  margin: 0;
+  text-align: right;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.risk-review-form {
+  display: grid;
+  gap: 12px;
+}
+
+.appeal-review-context {
+  min-height: 48px;
+  margin-bottom: 18px;
+  padding: 10px 12px;
+  border-left: 3px solid var(--coral);
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  color: #704036;
+  background: var(--coral-soft);
+  line-height: 1.55;
+}
+
+.appeal-panel {
+  margin-top: 34px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+  display: grid;
+  gap: 14px;
+}
+
 @media (max-width: 760px) {
   .public-header {
     position: relative;
@@ -2052,7 +2154,8 @@ select {
   }
 
   .submit-layout,
-  .order-detail-grid {
+  .order-detail-grid,
+  .risk-detail-grid {
     grid-template-columns: 1fr;
   }
 

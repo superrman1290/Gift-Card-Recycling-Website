@@ -32,6 +32,15 @@ app:
     password: ${BOOTSTRAP_ADMIN_PASSWORD:}
   quote:
     expire-minutes: ${QUOTE_EXPIRE_MINUTES:5}
+  verification:
+    max-attempts: ${VERIFY_MAX_ATTEMPTS:3}
+  risk:
+    new-user-days: ${RISK_NEW_USER_DAYS:7}
+    new-user-large-amount: ${RISK_NEW_USER_LARGE_AMOUNT:1000}
+    daily-limit: ${RISK_DAILY_LIMIT:5000}
+    monthly-limit: ${RISK_MONTHLY_LIMIT:20000}
+    frequency-window-minutes: ${RISK_FREQUENCY_WINDOW_MINUTES:10}
+    frequency-limit: ${RISK_FREQUENCY_LIMIT:5}
 
 file-storage:
   type: ${FILE_STORAGE_TYPE}

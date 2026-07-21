@@ -48,35 +48,54 @@ public class VerificationTaskDispatchService {
                         .eq(CardVerifyTaskEntity::getStatus, "PENDING")
                         .orderByAsc(CardVerifyTaskEntity::getId));
         for (CardVerifyTaskEntity task : tasks) {
-            RecoveryOrderCardEntity card = cardMapper.selectById(task.getOrderCardId());
-            CardProductEntity product = card == null ? null : productMapper.selectById(card.getProductId());
-            if (card == null || product == null) {
-                markFailed(task, "TASK_DATA_MISSING");
-                throw new BusinessException(ErrorCode.VERIFICATION_TASK_PUBLISH_FAILED);
-            }
-            VerificationTaskMessage message = new VerificationTaskMessage(
-                    task.getMessageId(),
-                    task.getId(),
-                    task.getTaskNo(),
-                    task.getOrderId(),
-                    task.getOrderCardId(),
-                    product.getCode(),
-                    card.getCardNoEncrypted(),
-                    card.getCardPasswordEncrypted(),
-                    card.getFaceValue(),
-                    task.getCreatedAt());
-            try {
-                publisher.publish(message);
-                task.setStatus("PUBLISHED");
-                task.setPublishAttempts(valueOrZero(task.getPublishAttempts()) + 1);
-                task.setPublishedAt(now());
-                task.setLastError(null);
-                task.setUpdatedAt(now());
-                taskMapper.updateById(task);
-            } catch (RuntimeException exception) {
-                markFailed(task, exception.getClass().getSimpleName());
-                throw new BusinessException(ErrorCode.VERIFICATION_TASK_PUBLISH_FAILED);
-            }
+            publish(task);
+        }
+    }
+
+    /** Marks risk-held tasks pending inside the decision transaction. */
+    public void prepareRiskHoldRelease(Long orderId) {
+        List<CardVerifyTaskEntity> tasks = taskMapper.selectList(
+                new LambdaQueryWrapper<CardVerifyTaskEntity>()
+                        .eq(CardVerifyTaskEntity::getOrderId, orderId)
+                        .eq(CardVerifyTaskEntity::getStatus, "RISK_HOLD")
+                        .orderByAsc(CardVerifyTaskEntity::getId));
+        for (CardVerifyTaskEntity task : tasks) {
+            task.setStatus("PENDING");
+            task.setLastError(null);
+            task.setUpdatedAt(now());
+            taskMapper.updateById(task);
+        }
+    }
+
+    private void publish(CardVerifyTaskEntity task) {
+        RecoveryOrderCardEntity card = cardMapper.selectById(task.getOrderCardId());
+        CardProductEntity product = card == null ? null : productMapper.selectById(card.getProductId());
+        if (card == null || product == null) {
+            markFailed(task, "TASK_DATA_MISSING");
+            throw new BusinessException(ErrorCode.VERIFICATION_TASK_PUBLISH_FAILED);
+        }
+        VerificationTaskMessage message = new VerificationTaskMessage(
+                task.getMessageId(),
+                task.getId(),
+                task.getTaskNo(),
+                task.getOrderId(),
+                task.getOrderCardId(),
+                product.getCode(),
+                card.getCardNoEncrypted(),
+                card.getCardPasswordEncrypted(),
+                card.getFaceValue(),
+                task.getCreatedAt());
+        try {
+            publisher.publish(message);
+            task.setStatus("PUBLISHED");
+            task.setPublishAttempts(valueOrZero(task.getPublishAttempts()) + 1);
+            task.setPublishedAt(now());
+            task.setLastError(null);
+            task.setUpdatedAt(now());
+            taskMapper.updateById(task);
+        } catch (RuntimeException exception) {
+            markFailed(task, exception.getClass().getSimpleName());
+            throw new BusinessException(ErrorCode.VERIFICATION_TASK_PUBLISH_FAILED);
         }
     }
 

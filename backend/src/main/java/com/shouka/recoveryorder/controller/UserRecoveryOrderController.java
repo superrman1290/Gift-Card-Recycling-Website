@@ -12,6 +12,9 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -20,6 +23,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RestController;
 
 @Validated
@@ -38,8 +42,14 @@ public class UserRecoveryOrderController {
     @Operation(summary = "创建回收订单")
     public ApiResponse<OrderDetailResponse> create(
             @AuthenticationPrincipal AuthenticatedUser principal,
+            @RequestHeader(value = "X-Device-Id", required = false)
+            @Size(min = 8, max = 128) @Pattern(regexp = "^[A-Za-z0-9._:-]+$") String deviceId,
+            HttpServletRequest servletRequest,
             @Valid @RequestBody CreateOrderRequest request) {
-        return ApiResponse.success(orderService.create(principal.userId(), request));
+        return ApiResponse.success(orderService.create(
+                principal.userId(), request,
+                new RecoveryOrderApplicationService.OrderSubmissionContext(
+                        servletRequest.getRemoteAddr(), deviceId)));
     }
 
     @GetMapping

@@ -2,7 +2,7 @@
 
 ## 总体架构
 
-系统采用模块化单体。Vue 单页应用访问 Spring Boot REST API；Spring Security 执行 JWT 身份认证和角色授权；MySQL 持久化用户、卡券配置、不可变报价、回收订单与验卡任务，Redis 保存短期认证状态和限时报价，RabbitMQ 承载异步验卡任务。
+系统采用模块化单体。Vue 单页应用访问 Spring Boot REST API；Spring Security 执行 JWT 身份认证和角色授权；MySQL 持久化用户、卡券配置、不可变报价、回收订单、验卡记录、风控与申诉数据，Redis 保存短期认证状态和限时报价，RabbitMQ 承载异步验卡任务及死信。
 
 ```text
 Browser
@@ -21,7 +21,10 @@ Auth Application Service -> Redis (SMS、登录失败、Access Token 黑名单)
 Quote Application Service -> MySQL (不可变报价) + Redis (5 分钟报价缓存)
 Recovery Order Service -> MySQL (订单、加密卡券、状态历史、持久化任务、幂等记录)
 Verification Task Dispatcher -> RabbitMQ (只含密文的验卡任务)
-Future verification consumer <- RabbitMQ
+Verification Consumer <- RabbitMQ
+  -> Risk Rules -> 自动通过 / 人工审核
+  -> Mock Verification Provider -> 验卡记录与订单状态
+  -> Dead-letter Exchange (重试耗尽)
 ```
 
 ## 后端模块边界
@@ -34,7 +37,7 @@ Future verification consumer <- RabbitMQ
 | system | 基础连通性、异常与权限测试接口 |
 | cardcatalog | 分类、卡种、面值、启用状态和用户可见目录 |
 | quotation | 逐面值回收率、变更历史、BigDecimal 报价和 Redis 缓存 |
-| recoveryorder | 回收订单、加密卡券、幂等、状态机、脱敏查询与验卡任务发布 |
+| recoveryorder | 回收订单、加密卡券、幂等、状态机、验卡消费/记录、规则风控、申诉与脱敏查询 |
 | enterprise、settlement、inventory 等 | 保留后续阶段领域边界，当前未实现业务 |
 
 Controller 只负责参数校验、当前身份接收和响应封装；事务与状态约束位于 Application Service；MyBatis-Plus Mapper 负责数据访问。
@@ -67,6 +70,7 @@ Controller 只负责参数校验、当前身份接收和响应封装；事务与
 - 数据库保存预计算脱敏值，列表及详情接口不解密或返回原文。
 - 卡号和卡密同样使用 AES-256-GCM；卡号通过从主密钥按用途派生的 HMAC-SHA256 摘要执行全局防重。
 - 验卡任务消息只发送数据库中的密文字段，用户端和管理端均不提供明文查看入口。
+- 消费者只在内存中解密并调用 Provider，不记录解密值、请求正文或消息正文；验卡审计只保存结果码和 Provider 状态。
 
 ## 卡券目录与报价
 
@@ -86,7 +90,20 @@ Controller 只负责参数校验、当前身份接收和响应封装；事务与
 5. 发布成功后任务转为 `PUBLISHED`；发布失败保留持久化任务并返回 503，客户端使用原幂等键重试时只补发未发布任务。
 6. 用户查询强制带 `user_id` 条件；管理端可跨用户筛选，但两类详情使用同一脱敏映射。
 
-当前发布流程不是完整事务消息：若进程在 Broker 已接收但数据库尚未标记 `PUBLISHED` 时中断，后续可能再次发送相同 `messageId`。第五阶段消费者必须按 `messageId` 幂等处理。
+发布流程不是完整事务消息：若进程在 Broker 已接收但数据库尚未标记 `PUBLISHED` 时中断，后续可能再次发送相同 `messageId`。消费者以持久化任务终态和 `messageId` 幂等处理，避免重复消息再次验卡。
+
+## 验卡与风控
+
+1. `VerificationTaskConsumer` 监听现有主队列，先核对消息中的任务、订单和卡券 ID，再检查任务是否已进入终态。
+2. `RiskEvaluationService` 在首次消费时创建唯一风控审核及规则命中记录；同订单任务通过订单行锁串行评估，无命中自动放行，有命中则把任务置为 `RISK_HOLD` 等待人工处理。
+3. 人工通过后任务重新发布并进入验卡；拒绝将任务置为 `RISK_REJECTED`；冻结允许用户申诉，申诉通过后只重新打开人工风控。
+4. 模拟 Provider 返回 `SUCCESS`、`INVALID_CARD`、`USED`、`INSUFFICIENT_BALANCE` 或 `SYSTEM_ERROR`。每次调用写一条不可变验卡记录。
+5. 确定性失败不重试；系统异常在单次消费内最多尝试 `VERIFY_MAX_ATTEMPTS` 次，默认三次，耗尽后显式发布到独立 dead exchange。
+6. 每次订单状态变化统一经 `RecoveryOrderStatusService` 和状态机校验，并追加包含操作类型、操作者、备注与请求 ID 的历史记录。
+
+订单创建时对应用可见客户端 IP 和可选 `X-Device-Id` 使用独立派生密钥执行 HMAC-SHA256，只保存不可逆摘要。人工风控和申诉通过数据库行锁串行决定，多表状态在同一事务提交；风险放行任务仅在该事务提交后发布，避免外部消息调用占用数据库事务。
+
+主队列保持第四阶段的声明参数不变，避免存量 RabbitMQ 队列在滚动升级时出现声明冲突。死信使用独立 durable direct exchange `shouka.card.verify.dead`、队列 `shouka.card.verify.dead.tasks` 和路由键 `card.verify.dead`。
 
 ## 前端结构
 
@@ -95,4 +112,5 @@ Controller 只负责参数校验、当前身份接收和响应封装；事务与
 - `router` 同时检查登录态和角色；服务端权限仍是最终边界。
 - 公共、个人和工作台布局分离，业务页面提供加载、空数据、失败和提交状态。
 - 卡券目录、详情和报价使用公开布局；运营配置使用管理员工作台和服务端角色授权。
-- 卡券提交和个人订单使用个人中心布局；平台订单列表/详情使用运营工作台，移动端保留可滚动导航和表格容器。
+- 卡券提交和个人订单使用个人中心布局；冻结订单详情内提供申诉表单。
+- 平台订单、风控审核、验卡任务和申诉页面使用运营工作台，移动端保留可滚动导航和表格容器。

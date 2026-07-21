@@ -16,7 +16,12 @@ public class CardVerifyTaskEntity {
     private Long orderCardId;
     private String status;
     private Integer publishAttempts;
+    private Integer consumeAttempts;
     private LocalDateTime publishedAt;
+    private LocalDateTime lastConsumedAt;
+    private LocalDateTime nextRetryAt;
+    private LocalDateTime deadLetteredAt;
+    private String lastResultCode;
     private String lastError;
     private Integer version;
     private LocalDateTime createdAt;
@@ -36,8 +41,18 @@ public class CardVerifyTaskEntity {
     public void setStatus(String value) { this.status = value; }
     public Integer getPublishAttempts() { return publishAttempts; }
     public void setPublishAttempts(Integer value) { this.publishAttempts = value; }
+    public Integer getConsumeAttempts() { return consumeAttempts; }
+    public void setConsumeAttempts(Integer value) { this.consumeAttempts = value; }
     public LocalDateTime getPublishedAt() { return publishedAt; }
     public void setPublishedAt(LocalDateTime value) { this.publishedAt = value; }
+    public LocalDateTime getLastConsumedAt() { return lastConsumedAt; }
+    public void setLastConsumedAt(LocalDateTime value) { this.lastConsumedAt = value; }
+    public LocalDateTime getNextRetryAt() { return nextRetryAt; }
+    public void setNextRetryAt(LocalDateTime value) { this.nextRetryAt = value; }
+    public LocalDateTime getDeadLetteredAt() { return deadLetteredAt; }
+    public void setDeadLetteredAt(LocalDateTime value) { this.deadLetteredAt = value; }
+    public String getLastResultCode() { return lastResultCode; }
+    public void setLastResultCode(String value) { this.lastResultCode = value; }
     public String getLastError() { return lastError; }
     public void setLastError(String value) { this.lastError = value; }
     public Integer getVersion() { return version; }

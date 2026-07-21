@@ -35,6 +35,9 @@ public enum ErrorCode {
     QUOTE_ALREADY_USED(40912, "该报价已创建订单", HttpStatus.CONFLICT),
     ORDER_STATUS_CONFLICT(40913, "当前订单状态不允许此操作", HttpStatus.CONFLICT),
     ORDER_REQUEST_MISMATCH(40914, "订单内容与报价不一致", HttpStatus.CONFLICT),
+    RISK_REVIEW_CONFLICT(40915, "当前风控审核状态不允许此操作", HttpStatus.CONFLICT),
+    APPEAL_STATUS_CONFLICT(40916, "当前订单或申诉状态不允许此操作", HttpStatus.CONFLICT),
+    VERIFICATION_MESSAGE_MISMATCH(40917, "验卡消息与持久化任务不一致", HttpStatus.CONFLICT),
     LOGIN_RATE_LIMITED(42901, "登录失败次数过多，请稍后再试", HttpStatus.TOO_MANY_REQUESTS),
     VERIFICATION_TASK_PUBLISH_FAILED(50301, "验卡任务发送失败，请使用原幂等键重试", HttpStatus.SERVICE_UNAVAILABLE),
     INTERNAL_ERROR(50000, "系统暂时不可用", HttpStatus.INTERNAL_SERVER_ERROR);

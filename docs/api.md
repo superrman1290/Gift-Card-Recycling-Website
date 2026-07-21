@@ -5,6 +5,7 @@
 - 基础路径：`/api/v1`，内容类型：`application/json`。
 - 认证头：`Authorization: Bearer <access-token>`。
 - 可选请求头：`X-Request-Id`，仅接受 8 至 64 位字母、数字、点、下划线和连字符。
+- 创建订单可选请求头：`X-Device-Id`，8 至 128 位字母、数字、点、下划线、冒号和连字符；前端为浏览器生成持久设备标识。
 - 响应头：`X-Request-Id`。
 - OpenAPI：`/swagger-ui/index.html`、`/v3/api-docs`。
 
@@ -58,6 +59,8 @@
 | POST | `/users/me/orders` | USER | 使用有效报价幂等创建回收订单 |
 | GET | `/users/me/orders?status={status}&page=1&pageSize=20` | USER | 分页查询本人订单 |
 | GET | `/users/me/orders/{orderId}` | USER | 查询本人订单脱敏详情与状态历史 |
+| POST | `/users/me/orders/{orderId}/appeal` | USER | 为本人的冻结订单提交申诉 |
+| GET | `/users/me/orders/{orderId}/appeal` | USER | 查询本人订单的最新申诉 |
 
 实名认证请求：
 
@@ -104,9 +107,21 @@
 }
 ```
 
-`sourceType` 支持 `PERSONAL_PURCHASE`、`EMPLOYEE_BENEFIT`、`GIFT`、`ENTERPRISE_INVENTORY`、`OTHER`。服务端要求实名通过、收款账户属于当前用户、报价有效且未使用，并校验卡种、卡券数量与每张面值完全匹配报价。每次最多 100 张卡；同一幂等键和相同请求返回原订单，不会重复创建任务。
+`sourceType` 支持 `PERSONAL_PURCHASE`、`EMPLOYEE_BENEFIT`、`GIFT`、`ENTERPRISE_INVENTORY`、`OTHER`。服务端要求实名通过、收款账户属于当前用户、报价有效且未使用，并校验卡种、卡券数量与每张面值完全匹配报价。每次最多 100 张卡；同一幂等键和相同请求返回原订单，不会重复创建任务。卡号和卡密不允许包含 Unicode 控制字符或格式控制字符。
+
+服务端对应用可见的客户端 IP 和可选设备标识做 HMAC-SHA256 后随订单保存，用于同 IP/设备多账号规则；API 不返回这些摘要。反向代理部署必须只信任受控网关传递的客户端地址。
 
 订单详情只返回 `cardNoMasked` 和固定 `cardPasswordMasked`，同时返回卡券状态、验卡任务发布状态与完整订单状态历史。接口不会返回数据库密文或明文卡号卡密。
+
+冻结订单申诉请求：
+
+```json
+{
+  "reason": "请重新核对订单来源和卡券信息"
+}
+```
+
+只有订单本人可操作，且订单必须处于 `FROZEN`。提交后订单进入 `APPEALING`；同一订单已有待处理申诉时返回冲突。申诉理由最长 500 字符。
 
 ## 管理端接口
 
@@ -116,6 +131,12 @@
 | PATCH | `/admin/identity-verifications/{id}` | PLATFORM_ADMIN | 通过或拒绝待审核申请 |
 | GET | `/admin/orders?status={status}&productId={id}&userId={id}&page=1&pageSize=20` | PLATFORM_ADMIN | 分页筛选平台回收订单 |
 | GET | `/admin/orders/{orderId}` | PLATFORM_ADMIN | 查询平台订单脱敏详情与状态历史 |
+| GET | `/admin/risk-reviews?status={status}&riskLevel={level}&page=1&pageSize=20` | PLATFORM_ADMIN | 分页筛选风控审核 |
+| GET | `/admin/risk-reviews/{reviewId}` | PLATFORM_ADMIN | 查询风险分数、规则命中和审核详情 |
+| PATCH | `/admin/risk-reviews/{reviewId}` | PLATFORM_ADMIN | 通过、拒绝或冻结待审核订单 |
+| GET | `/admin/verification-tasks?status={status}&page=1&pageSize=20` | PLATFORM_ADMIN | 查询验卡任务、尝试次数与结果 |
+| GET | `/admin/appeals?status={status}&page=1&pageSize=20` | PLATFORM_ADMIN | 分页查询订单申诉 |
+| PATCH | `/admin/appeals/{appealId}` | PLATFORM_ADMIN | 批准、拒绝或关闭待处理申诉 |
 
 审核请求：
 
@@ -129,6 +150,28 @@
 `result` 为 `APPROVED` 或 `REJECTED`；拒绝时 `remark` 必填。
 
 订单列表的 `status`、`productId`、`userId` 均可选，`pageSize` 范围为 1 至 100。管理端详情沿用用户端脱敏策略，平台管理员也不能查看卡密明文。
+
+风控处理请求：
+
+```json
+{
+  "result": "FROZEN",
+  "remark": "需用户补充说明卡券来源"
+}
+```
+
+`result` 支持 `APPROVED`、`REJECTED`、`FROZEN`，仅 `PENDING` 风控记录可以处理。通过后释放 `RISK_HOLD` 任务继续验卡；拒绝后订单进入 `REJECTED`；冻结后订单进入 `FROZEN`。
+
+申诉处理请求：
+
+```json
+{
+  "result": "APPROVED",
+  "remark": "材料已核实，重新进入风控审核"
+}
+```
+
+`result` 支持 `APPROVED`、`REJECTED`、`CLOSED`。批准申诉会把订单重新置为 `RISK_REVIEWING` 并打开原风控审核，不会直接跳过人工风控或验卡。
 
 ## 卡券目录与报价接口
 
@@ -206,6 +249,9 @@
 | 40912 | 409 | 报价已创建订单 |
 | 40913 | 409 | 订单状态迁移冲突 |
 | 40914 | 409 | 订单卡种、数量或面值与报价不一致 |
+| 40915 | 409 | 当前风控审核状态不允许此操作 |
+| 40916 | 409 | 当前订单或申诉状态不允许此操作 |
+| 40917 | 409 | 验卡消息与持久化任务不一致 |
 | 42901 | 429 | 登录失败次数达到限制 |
 | 50301 | 503 | 验卡任务发布失败，应使用原幂等键重试 |
 | 50000 | 500 | 未预期系统错误 |

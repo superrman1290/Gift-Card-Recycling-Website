@@ -25,6 +25,8 @@ public class RecoveryOrderEntity {
     private BigDecimal estimatedAmount;
     private String sourceType;
     private String sourceDescription;
+    private String submissionIpHash;
+    private String deviceFingerprintHash;
     private String status;
     private LocalDateTime submittedAt;
     private Integer version;
@@ -61,6 +63,10 @@ public class RecoveryOrderEntity {
     public void setSourceType(String value) { this.sourceType = value; }
     public String getSourceDescription() { return sourceDescription; }
     public void setSourceDescription(String value) { this.sourceDescription = value; }
+    public String getSubmissionIpHash() { return submissionIpHash; }
+    public void setSubmissionIpHash(String value) { this.submissionIpHash = value; }
+    public String getDeviceFingerprintHash() { return deviceFingerprintHash; }
+    public void setDeviceFingerprintHash(String value) { this.deviceFingerprintHash = value; }
     public String getStatus() { return status; }
     public void setStatus(String value) { this.status = value; }
     public LocalDateTime getSubmittedAt() { return submittedAt; }

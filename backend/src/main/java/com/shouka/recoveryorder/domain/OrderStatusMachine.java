@@ -15,7 +15,7 @@ public class OrderStatusMachine {
     public OrderStatusMachine() {
         allow(OrderStatus.DRAFT, OrderStatus.QUOTED, OrderStatus.CLOSED);
         allow(OrderStatus.QUOTED, OrderStatus.SUBMITTED, OrderStatus.CLOSED);
-        allow(OrderStatus.SUBMITTED, OrderStatus.RISK_REVIEWING, OrderStatus.CLOSED);
+        allow(OrderStatus.SUBMITTED, OrderStatus.RISK_REVIEWING, OrderStatus.FROZEN, OrderStatus.CLOSED);
         allow(OrderStatus.RISK_REVIEWING, OrderStatus.VERIFYING, OrderStatus.REJECTED, OrderStatus.FROZEN);
         allow(OrderStatus.VERIFYING, OrderStatus.VERIFIED, OrderStatus.VERIFY_FAILED, OrderStatus.FROZEN);
         allow(OrderStatus.VERIFIED, OrderStatus.SETTLING, OrderStatus.FROZEN);

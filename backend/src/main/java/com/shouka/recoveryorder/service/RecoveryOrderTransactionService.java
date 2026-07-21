@@ -25,6 +25,8 @@ import com.shouka.recoveryorder.model.OrderStatusHistoryEntity;
 import com.shouka.recoveryorder.model.RecoveryOrderCardEntity;
 import com.shouka.recoveryorder.model.RecoveryOrderEntity;
 import com.shouka.recoveryorder.security.CardDataProtector;
+import com.shouka.recoveryorder.security.RiskContextHasher;
+import com.shouka.recoveryorder.service.RecoveryOrderApplicationService.OrderSubmissionContext;
 import com.shouka.user.mapper.PaymentAccountMapper;
 import com.shouka.user.model.PaymentAccountEntity;
 import com.shouka.user.service.IdentityApplicationService;
@@ -61,6 +63,7 @@ public class RecoveryOrderTransactionService {
     private final QuoteApplicationService quoteService;
     private final IdentityApplicationService identityService;
     private final CardDataProtector cardDataProtector;
+    private final RiskContextHasher riskContextHasher;
     private final OrderRequestHasher requestHasher;
     private final OrderStatusMachine statusMachine;
     private final Clock clock;
@@ -77,6 +80,7 @@ public class RecoveryOrderTransactionService {
             QuoteApplicationService quoteService,
             IdentityApplicationService identityService,
             CardDataProtector cardDataProtector,
+            RiskContextHasher riskContextHasher,
             OrderRequestHasher requestHasher,
             OrderStatusMachine statusMachine,
             Clock clock) {
@@ -91,6 +95,7 @@ public class RecoveryOrderTransactionService {
         this.quoteService = quoteService;
         this.identityService = identityService;
         this.cardDataProtector = cardDataProtector;
+        this.riskContextHasher = riskContextHasher;
         this.requestHasher = requestHasher;
         this.statusMachine = statusMachine;
         this.clock = clock;
@@ -98,7 +103,8 @@ public class RecoveryOrderTransactionService {
 
     /** Atomically persists an order, encrypted cards, initial history, tasks and idempotency result. */
     @Transactional
-    public CreationOutcome create(Long userId, CreateOrderRequest request) {
+    public CreationOutcome create(
+            Long userId, CreateOrderRequest request, OrderSubmissionContext context) {
         String requestHash = requestHasher.hash(request);
         IdempotencyRecordEntity existing = findIdempotency(request.idempotencyKey());
         if (existing != null) {
@@ -150,6 +156,9 @@ public class RecoveryOrderTransactionService {
         order.setEstimatedAmount(quote.getEstimatedAmount());
         order.setSourceType(request.sourceType());
         order.setSourceDescription(trimToNull(request.sourceDescription()));
+        order.setSubmissionIpHash(riskContextHasher.hashIpAddress(context.ipAddress()));
+        order.setDeviceFingerprintHash(
+                riskContextHasher.hashDeviceFingerprint(context.deviceFingerprint()));
         order.setStatus(OrderStatus.SUBMITTED.name());
         order.setSubmittedAt(now);
         order.setUpdatedAt(now);

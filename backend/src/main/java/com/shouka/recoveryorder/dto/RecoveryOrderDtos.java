@@ -21,8 +21,10 @@ public final class RecoveryOrderDtos {
     }
 
     public record CardSubmissionRequest(
-            @NotBlank @Size(min = 6, max = 128) String cardNo,
-            @NotBlank @Size(min = 4, max = 256) String cardPassword,
+            @NotBlank @Size(min = 6, max = 128)
+            @Pattern(regexp = "^[^\\p{Cc}\\p{Cf}]+$") String cardNo,
+            @NotBlank @Size(min = 4, max = 256)
+            @Pattern(regexp = "^[^\\p{Cc}\\p{Cf}]+$") String cardPassword,
             @NotNull @DecimalMin("0.01") @Digits(integer = 16, fraction = 2)
             BigDecimal faceValue) {
     }

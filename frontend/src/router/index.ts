@@ -24,6 +24,10 @@ const IdentityReviewsView = () => import('@/views/admin/IdentityReviewsView.vue'
 const CardCatalogAdminView = () => import('@/views/admin/CardCatalogAdminView.vue')
 const AdminOrderListView = () => import('@/views/admin/AdminOrderListView.vue')
 const AdminOrderDetailView = () => import('@/views/admin/AdminOrderDetailView.vue')
+const AdminRiskReviewListView = () => import('@/views/admin/AdminRiskReviewListView.vue')
+const AdminRiskReviewDetailView = () => import('@/views/admin/AdminRiskReviewDetailView.vue')
+const AdminVerificationTaskListView = () => import('@/views/admin/AdminVerificationTaskListView.vue')
+const AdminAppealListView = () => import('@/views/admin/AdminAppealListView.vue')
 const ModulePlaceholderView = () => import('@/views/ModulePlaceholderView.vue')
 const NotFoundView = () => import('@/views/public/NotFoundView.vue')
 
@@ -205,6 +209,30 @@ export const routes: RouteRecordRaw[] = [
           requiresAuth: true,
           roles: ['PLATFORM_ADMIN'],
         },
+      },
+      {
+        path: 'risk-reviews',
+        name: 'admin-risk-reviews',
+        component: AdminRiskReviewListView,
+        meta: { title: '风控审核', area: 'admin', requiresAuth: true, roles: ['PLATFORM_ADMIN'] },
+      },
+      {
+        path: 'risk-reviews/:reviewId',
+        name: 'admin-risk-review-detail',
+        component: AdminRiskReviewDetailView,
+        meta: { title: '风控审核详情', area: 'admin', requiresAuth: true, roles: ['PLATFORM_ADMIN'] },
+      },
+      {
+        path: 'verification-tasks',
+        name: 'admin-verification-tasks',
+        component: AdminVerificationTaskListView,
+        meta: { title: '验卡任务', area: 'admin', requiresAuth: true, roles: ['PLATFORM_ADMIN'] },
+      },
+      {
+        path: 'appeals',
+        name: 'admin-appeals',
+        component: AdminAppealListView,
+        meta: { title: '订单申诉', area: 'admin', requiresAuth: true, roles: ['PLATFORM_ADMIN'] },
       },
     ],
   },

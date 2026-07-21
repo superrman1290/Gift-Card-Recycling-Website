@@ -7,8 +7,11 @@ import {
   LayoutDashboard,
   ListOrdered,
   LogOut,
+  MessageSquareWarning,
   PanelLeftClose,
   PanelLeftOpen,
+  ScanLine,
+  ShieldAlert,
   Tickets,
 } from '@lucide/vue'
 import { ElMessage } from 'element-plus'
@@ -70,6 +73,15 @@ async function signOut() {
         >
           <ListOrdered :size="19" />
           <span v-show="!appStore.sidebarCollapsed">回收订单</span>
+        </RouterLink>
+        <RouterLink v-if="mode === 'admin'" to="/admin/risk-reviews" aria-label="风控审核" title="风控审核">
+          <ShieldAlert :size="19" /><span v-show="!appStore.sidebarCollapsed">风控审核</span>
+        </RouterLink>
+        <RouterLink v-if="mode === 'admin'" to="/admin/verification-tasks" aria-label="验卡任务" title="验卡任务">
+          <ScanLine :size="19" /><span v-show="!appStore.sidebarCollapsed">验卡任务</span>
+        </RouterLink>
+        <RouterLink v-if="mode === 'admin'" to="/admin/appeals" aria-label="订单申诉" title="订单申诉">
+          <MessageSquareWarning :size="19" /><span v-show="!appStore.sidebarCollapsed">订单申诉</span>
         </RouterLink>
       </nav>
     </aside>
