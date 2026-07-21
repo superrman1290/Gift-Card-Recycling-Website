@@ -85,3 +85,11 @@ Runner 只在用户不存在时创建 BCrypt 密码，并确保分配 `PLATFORM_
 - Actuator 只暴露 `health` 和 `info`，健康详情不可公开。
 - JWT 密钥轮换会使旧 Access Token 失效；泄露时同时撤销数据库 Refresh Token。
 - AES 密钥先加入解密密钥环，再切换写入版本，完成旧数据重加密后才能删除旧版本。
+
+## 企业 API 配置
+
+- `ENTERPRISE_API_TIMESTAMP_TOLERANCE_SECONDS` 默认 `300`。
+- `ENTERPRISE_API_NONCE_EXPIRE_MINUTES` 默认 `10`。
+- `ENTERPRISE_API_RATE_LIMIT_PER_MINUTE` 默认 `60`。
+- 上线前应在网关保留原始请求体，不做 JSON 重排；签名路径使用应用可见的 `/api/v1/open/enterprise/...`。
+- Redis 不可用时应将开放 API 视为不可用，避免失去 Nonce 防重放和限流能力。

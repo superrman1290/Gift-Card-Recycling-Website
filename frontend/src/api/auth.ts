@@ -9,6 +9,12 @@ export interface RegisterPayload {
   nickname?: string
 }
 
+export interface EnterpriseRegisterPayload extends RegisterPayload {
+  enterpriseName: string
+  unifiedSocialCreditCode: string
+  contactName: string
+}
+
 export interface LoginPayload {
   mobile: string
   password: string
@@ -23,6 +29,11 @@ export async function sendRegistrationCode(mobile: string): Promise<number> {
 
 export async function register(payload: RegisterPayload): Promise<TokenPair> {
   const response = await http.post<ApiResponse<TokenPair>>('/auth/register', payload)
+  return response.data.data
+}
+
+export async function registerEnterprise(payload: EnterpriseRegisterPayload): Promise<TokenPair> {
+  const response = await http.post<ApiResponse<TokenPair>>('/auth/enterprise/register', payload)
   return response.data.data
 }
 

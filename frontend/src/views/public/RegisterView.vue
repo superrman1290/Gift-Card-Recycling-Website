@@ -135,6 +135,11 @@ onBeforeUnmount(() => {
           返回登录
         </RouterLink>
       </p>
+      <p class="auth-switch">
+        企业客户？<RouterLink to="/enterprise/register">
+          注册企业账户
+        </RouterLink>
+      </p>
     </div>
   </section>
 </template>

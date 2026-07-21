@@ -109,7 +109,8 @@ class AuthApplicationServiceTest {
         return new AppProperties(
                 new AppProperties.Auth(key, 30, 7, 5, "246810", 5, 15),
                 new AppProperties.Crypto(key, "v1"),
-                new AppProperties.BootstrapAdmin(false, "", ""));
+                new AppProperties.BootstrapAdmin(false, "", ""),
+                new AppProperties.EnterpriseApi(300, 10, 60));
     }
 
     private SysUserEntity activeUser(Long id) {

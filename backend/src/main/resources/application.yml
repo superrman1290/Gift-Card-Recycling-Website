@@ -75,7 +75,7 @@ management:
 info:
   app:
     name: ${spring.application.name}
-    stage: 06-settlement-inventory
+    stage: 07-enterprise-openapi
 
 app:
   auth:
@@ -104,6 +104,10 @@ app:
     monthly-limit: ${RISK_MONTHLY_LIMIT:20000}
     frequency-window-minutes: ${RISK_FREQUENCY_WINDOW_MINUTES:10}
     frequency-limit: ${RISK_FREQUENCY_LIMIT:5}
+  enterprise-api:
+    timestamp-tolerance-seconds: ${ENTERPRISE_API_TIMESTAMP_TOLERANCE_SECONDS:300}
+    nonce-expire-minutes: ${ENTERPRISE_API_NONCE_EXPIRE_MINUTES:10}
+    rate-limit-per-minute: ${ENTERPRISE_API_RATE_LIMIT_PER_MINUTE:60}
 
 logging:
   level:

@@ -10,6 +10,7 @@ import com.shouka.auth.dto.AuthDtos.TokenPairResponse;
 import com.shouka.auth.service.AuthApplicationService;
 import com.shouka.common.response.ApiResponse;
 import com.shouka.common.security.AuthenticatedUser;
+import com.shouka.enterprise.dto.EnterpriseDtos.EnterpriseRegisterRequest;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -41,6 +42,13 @@ public class AuthController {
     @Operation(summary = "手机号注册")
     public ApiResponse<TokenPairResponse> register(@Valid @RequestBody RegisterRequest request) {
         return ApiResponse.success(authService.register(request));
+    }
+
+    @PostMapping("/enterprise/register")
+    @Operation(summary = "注册企业管理员并提交企业认证")
+    public ApiResponse<TokenPairResponse> registerEnterprise(
+            @Valid @RequestBody EnterpriseRegisterRequest request) {
+        return ApiResponse.success(authService.registerEnterprise(request));
     }
 
     @PostMapping("/login")

@@ -296,3 +296,19 @@
 | 42901 | 429 | 登录失败次数达到限制 |
 | 50301 | 503 | 验卡任务发布失败，应使用原幂等键重试 |
 | 50000 | 500 | 未预期系统错误 |
+
+## 企业端接口
+
+- `POST /api/v1/auth/enterprise/register`：注册企业管理员并提交企业认证。
+- `GET /api/v1/enterprise`、`GET /profile`：企业总览与认证资料。
+- `GET/POST /api/v1/enterprise/members`、`PATCH /members/{id}/status`：成员管理。
+- `POST /api/v1/enterprise/quotes`：企业批量报价。
+- `GET/POST /api/v1/enterprise/batches`、`POST /batches/import`、`GET /batches/{id}`：批次管理与 CSV/Excel 导入。
+- `GET/POST /api/v1/enterprise/api-keys`、`POST /api-keys/{id}/revoke`：密钥管理，Secret 仅创建时返回。
+- `GET/POST/DELETE /api/v1/enterprise/ip-whitelist`：IP 白名单。
+- `GET /api/v1/enterprise/api-logs`、`GET /settlements`、`GET /transactions/export`：日志、结算与 CSV 导出。
+- `GET /api/v1/admin/enterprises`、`POST /{id}/review`：平台企业认证审核。
+
+开放接口 `POST /api/v1/open/enterprise/batches` 必须携带 `X-App-Key`、`X-Timestamp`、`X-Nonce`、`X-Signature` 和 `X-Idempotency-Key`。签名原文依次为 HTTP 方法、请求路径、时间戳、Nonce 和请求体 SHA-256，以换行连接后使用 API Secret 执行 HMAC-SHA256。
+
+新增错误码：`40103` 签名错误、`40104` 时间戳过期、`40105` Nonce 重放、`40303` IP 不允许、`40412-40415` 企业资源不存在、`40921-40924` 企业状态/成员/批次/密钥冲突、`42902` 企业 API 限流。

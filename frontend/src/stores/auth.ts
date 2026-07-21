@@ -41,6 +41,18 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
+  async function registerEnterprise(payload: authApi.EnterpriseRegisterPayload): Promise<AuthUser> {
+    pending.value = true
+    try {
+      const tokens = await authApi.registerEnterprise(payload)
+      writeSession(tokens)
+      user.value = tokens.user
+      return tokens.user
+    } finally {
+      pending.value = false
+    }
+  }
+
   async function logout(): Promise<void> {
     const session = readSession()
     try {
@@ -58,5 +70,16 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
-  return { user, pending, authenticated, roles, hasRole, login, register, logout, refreshUser }
+  return {
+    user,
+    pending,
+    authenticated,
+    roles,
+    hasRole,
+    login,
+    register,
+    registerEnterprise,
+    logout,
+    refreshUser,
+  }
 })

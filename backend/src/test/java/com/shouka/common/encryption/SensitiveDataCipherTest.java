@@ -40,6 +40,7 @@ class SensitiveDataCipherTest {
         return new AppProperties(
                 new AppProperties.Auth(encodedKey, 30, 7, 5, "246810", 5, 15),
                 new AppProperties.Crypto(encodedKey, "v1"),
-                new AppProperties.BootstrapAdmin(false, "", ""));
+                new AppProperties.BootstrapAdmin(false, "", ""),
+                new AppProperties.EnterpriseApi(300, 10, 60));
     }
 }

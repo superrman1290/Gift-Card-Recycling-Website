@@ -12,7 +12,8 @@ import org.springframework.validation.annotation.Validated;
 public record AppProperties(
         @Valid Auth auth,
         @Valid Crypto crypto,
-        BootstrapAdmin bootstrapAdmin) {
+        BootstrapAdmin bootstrapAdmin,
+        @Valid EnterpriseApi enterpriseApi) {
 
     public record Auth(
             @NotBlank String jwtSecret,
@@ -33,5 +34,11 @@ public record AppProperties(
             boolean enabled,
             String mobile,
             String password) {
+    }
+
+    public record EnterpriseApi(
+            @Min(1) long timestampToleranceSeconds,
+            @Min(1) long nonceExpireMinutes,
+            @Min(1) long rateLimitPerMinute) {
     }
 }

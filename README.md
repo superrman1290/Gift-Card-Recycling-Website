@@ -121,3 +121,7 @@ npm run build
 - 连续登录失败达到阈值后由 Redis 临时锁定手机号。
 
 完整接口、安全和部署说明见 `docs/api.md`、`docs/security.md` 与 `docs/deployment.md`。
+
+## 第七阶段企业端与开放 API
+
+企业管理员可注册企业并提交认证，认证通过后管理成员、批量报价、JSON/CSV/Excel 批次、API Key 和 IP 白名单。开放接口使用 HMAC-SHA256，对方法、路径、时间戳、Nonce 和请求体 SHA-256 签名；时间偏差限制为 300 秒，Nonce 在 Redis 保存 10 分钟，并按 App Key 限流。企业批次按企业 ID、批次号、幂等键和文件 SHA-256 防重复，逐行返回成功、失败和原因，成功金额生成企业待结算记录。

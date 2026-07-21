@@ -8,6 +8,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import com.shouka.enterprise.security.EnterpriseApiAuthenticationFilter;
 
 @Configuration
 public class SecurityConfig {
@@ -15,14 +16,17 @@ public class SecurityConfig {
     private final RestAuthenticationEntryPoint authenticationEntryPoint;
     private final RestAccessDeniedHandler accessDeniedHandler;
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
+    private final EnterpriseApiAuthenticationFilter enterpriseApiAuthenticationFilter;
 
     public SecurityConfig(
             RestAuthenticationEntryPoint authenticationEntryPoint,
             RestAccessDeniedHandler accessDeniedHandler,
-            JwtAuthenticationFilter jwtAuthenticationFilter) {
+            JwtAuthenticationFilter jwtAuthenticationFilter,
+            EnterpriseApiAuthenticationFilter enterpriseApiAuthenticationFilter) {
         this.authenticationEntryPoint = authenticationEntryPoint;
         this.accessDeniedHandler = accessDeniedHandler;
         this.jwtAuthenticationFilter = jwtAuthenticationFilter;
+        this.enterpriseApiAuthenticationFilter = enterpriseApiAuthenticationFilter;
     }
 
     @Bean
@@ -34,6 +38,7 @@ public class SecurityConfig {
                                 "/api/v1/public/**",
                                 "/api/v1/auth/sms/register",
                                 "/api/v1/auth/register",
+                                "/api/v1/auth/enterprise/register",
                                 "/api/v1/auth/login",
                                 "/api/v1/auth/refresh",
                                 "/api/v1/cards/**",
@@ -44,6 +49,10 @@ public class SecurityConfig {
                                 "/swagger-ui.html",
                                 "/swagger-ui/**")
                         .permitAll()
+                        .requestMatchers("/api/v1/open/enterprise/**")
+                        .permitAll()
+                        .requestMatchers("/api/v1/enterprise/**")
+                        .hasAnyRole("ENTERPRISE_ADMIN", "ENTERPRISE_MEMBER")
                         .requestMatchers("/api/v1/users/**")
                         .hasRole("USER")
                         .requestMatchers(
@@ -57,7 +66,8 @@ public class SecurityConfig {
                 .exceptionHandling(exceptions -> exceptions
                         .authenticationEntryPoint(authenticationEntryPoint)
                         .accessDeniedHandler(accessDeniedHandler))
-                .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
+                .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
+                .addFilterBefore(enterpriseApiAuthenticationFilter, JwtAuthenticationFilter.class);
         return http.build();
     }
 

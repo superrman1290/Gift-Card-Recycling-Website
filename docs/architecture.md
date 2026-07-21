@@ -129,3 +129,11 @@ Controller 只负责参数校验、当前身份接收和响应封装；事务与
 - 卡券提交和个人订单使用个人中心布局；冻结订单详情内提供申诉表单。
 - 平台订单、风控审核、验卡任务、申诉、结算/对账和库存页面使用运营工作台，移动端保留可滚动导航、抽屉和表格容器。
 - 个人订单详情在进入结算后读取本人结算结果，显示脱敏账户、支付状态、失败原因与对账状态。
+
+## 企业端与开放 API 链路
+
+1. 企业注册在同一事务创建企业管理员、待审核企业和成员绑定；所有企业服务先由 `EnterpriseAccessService` 解析当前用户所属企业。
+2. `EnterpriseBatchFileParser` 使用 Commons CSV 和 Apache POI 解析文件，`EnterpriseBatchPricingService` 复用卡种、面值和回收率配置。
+3. `EnterpriseBatchApplicationService` 以企业、批次号、幂等键和文件摘要识别重放，卡号卡密继续使用现有 AES/HMAC 保护，并为有效批次生成企业结算记录。
+4. `EnterpriseApiAuthenticationFilter` 缓存请求体后校验 App Key、企业状态、时间戳、IP、签名、Nonce 和限流，成功后注入独立企业 API Principal。
+5. 所有开放 API 请求无论成功或拒绝均写入 `api_request_log`；企业页面通过 JWT，开放 API 通过 HMAC，二者不混用凭据。

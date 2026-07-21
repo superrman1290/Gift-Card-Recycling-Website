@@ -110,3 +110,7 @@ V1 预置七类角色；V2 新增用户资料、实名、收款账户和审核�
 ## 后续迁移
 
 后续迁移从 V7 开始承接企业批次与开放 API，不修改已执行的 V1 至 V6 文件。
+
+## V7 企业与开放 API
+
+V7 新增 `enterprise`、`enterprise_member`、`enterprise_api_key`、`enterprise_ip_whitelist`、`enterprise_batch`、`enterprise_batch_item`、`enterprise_settlement` 和 `api_request_log`。`(enterprise_id, batch_no)`、`(enterprise_id, idempotency_key)`、`(enterprise_id, file_hash)` 和 `app_key` 均有唯一约束。API Secret 与卡号卡密保存 AES-GCM 密文；批次明细只向接口返回脱敏卡号，失败项不落卡密明文。

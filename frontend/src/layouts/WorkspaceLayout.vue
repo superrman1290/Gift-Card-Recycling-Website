@@ -6,6 +6,9 @@ import {
   Boxes,
   Building2,
   CircleDollarSign,
+  FileStack,
+  KeyRound,
+  Landmark,
   LayoutDashboard,
   ListOrdered,
   LogOut,
@@ -13,8 +16,10 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   ScanLine,
+  ScrollText,
   ShieldAlert,
   Tickets,
+  UsersRound,
 } from '@lucide/vue'
 import { ElMessage } from 'element-plus'
 import { useRouter } from 'vue-router'
@@ -50,6 +55,32 @@ async function signOut() {
           <span v-show="!appStore.sidebarCollapsed">总览</span>
         </RouterLink>
         <RouterLink
+          v-if="mode === 'enterprise'"
+          to="/enterprise/profile"
+          aria-label="企业认证"
+          title="企业认证"
+        >
+          <BadgeCheck :size="19" /><span v-show="!appStore.sidebarCollapsed">企业认证</span>
+        </RouterLink>
+        <RouterLink v-if="mode === 'enterprise' && authStore.roles.includes('ENTERPRISE_ADMIN')" to="/enterprise/members" aria-label="企业成员" title="企业成员">
+          <UsersRound :size="19" /><span v-show="!appStore.sidebarCollapsed">企业成员</span>
+        </RouterLink>
+        <RouterLink v-if="mode === 'enterprise'" to="/enterprise/quotes" aria-label="批量报价" title="批量报价">
+          <CircleDollarSign :size="19" /><span v-show="!appStore.sidebarCollapsed">批量报价</span>
+        </RouterLink>
+        <RouterLink v-if="mode === 'enterprise'" to="/enterprise/batches" aria-label="企业批次" title="企业批次">
+          <FileStack :size="19" /><span v-show="!appStore.sidebarCollapsed">企业批次</span>
+        </RouterLink>
+        <RouterLink v-if="mode === 'enterprise' && authStore.roles.includes('ENTERPRISE_ADMIN')" to="/enterprise/api-keys" aria-label="开放接口" title="开放接口">
+          <KeyRound :size="19" /><span v-show="!appStore.sidebarCollapsed">开放接口</span>
+        </RouterLink>
+        <RouterLink v-if="mode === 'enterprise'" to="/enterprise/api-logs" aria-label="调用日志" title="调用日志">
+          <ScrollText :size="19" /><span v-show="!appStore.sidebarCollapsed">调用日志</span>
+        </RouterLink>
+        <RouterLink v-if="mode === 'enterprise'" to="/enterprise/settlements" aria-label="企业结算" title="企业结算">
+          <Landmark :size="19" /><span v-show="!appStore.sidebarCollapsed">企业结算</span>
+        </RouterLink>
+        <RouterLink
           v-if="mode === 'admin'"
           to="/admin/identity-reviews"
           aria-label="实名认证"
@@ -57,6 +88,9 @@ async function signOut() {
         >
           <BadgeCheck :size="19" />
           <span v-show="!appStore.sidebarCollapsed">实名认证</span>
+        </RouterLink>
+        <RouterLink v-if="mode === 'admin'" to="/admin/enterprises" aria-label="企业认证" title="企业认证">
+          <Building2 :size="19" /><span v-show="!appStore.sidebarCollapsed">企业认证</span>
         </RouterLink>
         <RouterLink
           v-if="mode === 'admin'"

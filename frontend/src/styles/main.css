@@ -388,7 +388,11 @@ select {
 }
 
 .workspace-sidebar {
+  position: sticky;
+  top: 0;
+  height: 100vh;
   min-width: 0;
+  overflow-y: auto;
   background: #17211b;
   color: #ffffff;
 }
@@ -1995,6 +1999,210 @@ select {
   width: 100%;
 }
 
+.auth-panel--wide {
+  width: min(680px, 100%);
+}
+
+.enterprise-register {
+  grid-template-columns: minmax(260px, 0.7fr) minmax(520px, 1.3fr);
+}
+
+.enterprise-form-grid,
+.enterprise-batch-meta {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 18px;
+}
+
+.enterprise-identity-band,
+.enterprise-profile-status {
+  min-height: 78px;
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: var(--surface);
+}
+
+.enterprise-identity-band > svg,
+.enterprise-profile-status > svg {
+  color: var(--green);
+}
+
+.enterprise-identity-band > div,
+.enterprise-profile-status > div {
+  min-width: 0;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.enterprise-identity-band span,
+.enterprise-profile-status span {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.enterprise-summary,
+.enterprise-quote-summary,
+.batch-detail-summary {
+  margin-top: 22px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.enterprise-profile-status--rejected {
+  border-color: #ecc8c0;
+  background: var(--coral-soft);
+}
+
+.enterprise-profile-status--rejected > svg {
+  color: var(--coral);
+}
+
+.enterprise-profile-status--pending {
+  background: #fff8e8;
+}
+
+.enterprise-profile-facts,
+.secret-facts {
+  margin-top: 22px;
+}
+
+.enterprise-profile-facts dd {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.table-scroll-region {
+  width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.table-scroll-region > .el-table {
+  min-width: 720px;
+}
+
+.member-dialog-grid {
+  grid-template-columns: 1fr;
+}
+
+.member-dialog-grid label,
+.enterprise-batch-meta label,
+.enterprise-entry-row label,
+.el-dialog > label {
+  display: grid;
+  gap: 7px;
+  color: #4d5651;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.member-dialog-grid .native-select,
+.enterprise-entry-row .el-input-number {
+  width: 100%;
+}
+
+.enterprise-entry-list {
+  display: grid;
+  gap: 10px;
+}
+
+.enterprise-entry-row {
+  min-width: 760px;
+  padding: 14px;
+  border-bottom: 1px solid var(--line);
+  display: grid;
+  gap: 12px;
+  align-items: end;
+}
+
+.quote-entry-row {
+  grid-template-columns: minmax(180px, 1fr) 160px 150px 40px;
+}
+
+.batch-entry-row {
+  grid-template-columns: 150px minmax(180px, 1fr) minmax(180px, 1fr) 140px 40px;
+}
+
+.enterprise-entry-list {
+  overflow-x: auto;
+}
+
+.enterprise-batch-meta {
+  margin-bottom: 22px;
+}
+
+.enterprise-file-drop {
+  min-height: 250px;
+  border: 1px dashed #a7b2ab;
+  border-radius: 7px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 10px;
+  background: #f8faf8;
+  text-align: center;
+}
+
+.enterprise-file-drop > svg {
+  color: var(--green);
+}
+
+.enterprise-file-drop span,
+.batch-submit-bar span {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.file-command {
+  min-height: 38px;
+  padding: 0 14px;
+  border: 1px solid var(--green);
+  border-radius: 5px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--green);
+  cursor: pointer;
+}
+
+.file-command input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.batch-submit-bar {
+  min-height: 70px;
+  margin-top: 22px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.batch-result-count b:first-child {
+  color: var(--green);
+}
+
+.batch-result-count b:last-child {
+  color: var(--coral);
+}
+
+.secret-facts code,
+.el-table code {
+  overflow-wrap: anywhere;
+  font-size: 12px;
+}
+
 @media (max-width: 760px) {
   .public-header {
     position: relative;
@@ -2421,6 +2629,45 @@ select {
 
   .order-meta {
     padding: 18px;
+  }
+
+  .enterprise-register,
+  .enterprise-form-grid,
+  .enterprise-batch-meta {
+    grid-template-columns: 1fr;
+  }
+
+  .enterprise-register {
+    gap: 28px;
+  }
+
+  .enterprise-summary,
+  .enterprise-quote-summary,
+  .batch-detail-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .enterprise-identity-band {
+    align-items: flex-start;
+  }
+
+  .enterprise-identity-band > span {
+    display: none;
+  }
+
+  .batch-submit-bar {
+    align-items: stretch;
+    flex-direction: column;
+    padding: 18px 0;
+  }
+
+  .batch-submit-bar .el-button {
+    width: 100%;
+  }
+
+  .enterprise-file-drop {
+    min-height: 220px;
+    padding: 24px 14px;
   }
 }
 

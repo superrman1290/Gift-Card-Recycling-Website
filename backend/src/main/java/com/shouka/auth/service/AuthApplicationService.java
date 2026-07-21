@@ -13,6 +13,8 @@ import com.shouka.common.exception.ErrorCode;
 import com.shouka.common.security.AuthenticatedUser;
 import com.shouka.common.util.Hashes;
 import com.shouka.common.util.Masking;
+import com.shouka.enterprise.dto.EnterpriseDtos.EnterpriseRegisterRequest;
+import com.shouka.enterprise.service.EnterpriseProvisioningService;
 import com.shouka.user.model.SysUserEntity;
 import com.shouka.user.repository.UserRepository;
 import java.security.SecureRandom;
@@ -24,6 +26,7 @@ import java.time.ZoneOffset;
 import java.util.Base64;
 import java.util.Set;
 import org.springframework.dao.DuplicateKeyException;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -39,9 +42,11 @@ public class AuthApplicationService {
     private final RefreshTokenRepository refreshTokenRepository;
     private final JwtTokenService tokenService;
     private final PasswordEncoder passwordEncoder;
+    private final EnterpriseProvisioningService enterpriseProvisioningService;
     private final Clock clock;
     private final SecureRandom secureRandom = new SecureRandom();
 
+    @Autowired
     public AuthApplicationService(
             AppProperties properties,
             AuthStateStore authStateStore,
@@ -49,6 +54,7 @@ public class AuthApplicationService {
             RefreshTokenRepository refreshTokenRepository,
             JwtTokenService tokenService,
             PasswordEncoder passwordEncoder,
+            EnterpriseProvisioningService enterpriseProvisioningService,
             Clock clock) {
         this.properties = properties;
         this.authStateStore = authStateStore;
@@ -56,7 +62,45 @@ public class AuthApplicationService {
         this.refreshTokenRepository = refreshTokenRepository;
         this.tokenService = tokenService;
         this.passwordEncoder = passwordEncoder;
+        this.enterpriseProvisioningService = enterpriseProvisioningService;
         this.clock = clock;
+    }
+
+    AuthApplicationService(
+            AppProperties properties,
+            AuthStateStore authStateStore,
+            UserRepository userRepository,
+            RefreshTokenRepository refreshTokenRepository,
+            JwtTokenService tokenService,
+            PasswordEncoder passwordEncoder,
+            Clock clock) {
+        this(properties, authStateStore, userRepository, refreshTokenRepository,
+                tokenService, passwordEncoder, null, clock);
+    }
+
+    /** Registers an enterprise administrator and creates a pending enterprise certification. */
+    @Transactional
+    public TokenPairResponse registerEnterprise(EnterpriseRegisterRequest request) {
+        if (userRepository.findByMobile(request.mobile()).isPresent()) {
+            throw new BusinessException(ErrorCode.MOBILE_ALREADY_REGISTERED);
+        }
+        if (!authStateStore.consumeRegistrationCode(request.mobile(), request.smsCode())) {
+            throw new BusinessException(ErrorCode.INVALID_SMS_CODE);
+        }
+        String nickname = request.nickname() == null || request.nickname().isBlank()
+                ? request.contactName().trim() : request.nickname().trim();
+        try {
+            SysUserEntity user = userRepository.createUser(
+                    request.mobile(), nickname, passwordEncoder.encode(request.password()), now());
+            userRepository.assignRole(user.getId(), "ENTERPRISE_ADMIN");
+            if (enterpriseProvisioningService == null) {
+                throw new IllegalStateException("Enterprise provisioning is unavailable");
+            }
+            enterpriseProvisioningService.createPending(user.getId(), request);
+            return issueTokenPair(user, Set.of("ENTERPRISE_ADMIN"));
+        } catch (DuplicateKeyException exception) {
+            throw new BusinessException(ErrorCode.ENTERPRISE_STATUS_CONFLICT, "手机号或统一社会信用代码已注册");
+        }
     }
 
     /** Creates a development registration code in Redis without exposing the configured code. */

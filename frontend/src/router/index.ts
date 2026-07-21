@@ -9,6 +9,7 @@ const WorkspaceLayout = () => import('@/layouts/WorkspaceLayout.vue')
 const HomeView = () => import('@/views/public/HomeView.vue')
 const LoginView = () => import('@/views/public/LoginView.vue')
 const RegisterView = () => import('@/views/public/RegisterView.vue')
+const EnterpriseRegisterView = () => import('@/views/public/EnterpriseRegisterView.vue')
 const CardCatalogView = () => import('@/views/public/CardCatalogView.vue')
 const CardProductDetailView = () => import('@/views/public/CardProductDetailView.vue')
 const QuoteView = () => import('@/views/public/QuoteView.vue')
@@ -30,7 +31,16 @@ const AdminVerificationTaskListView = () => import('@/views/admin/AdminVerificat
 const AdminAppealListView = () => import('@/views/admin/AdminAppealListView.vue')
 const AdminSettlementView = () => import('@/views/admin/AdminSettlementView.vue')
 const AdminInventoryView = () => import('@/views/admin/AdminInventoryView.vue')
-const ModulePlaceholderView = () => import('@/views/ModulePlaceholderView.vue')
+const AdminEnterpriseView = () => import('@/views/admin/AdminEnterpriseView.vue')
+const EnterpriseDashboardView = () => import('@/views/enterprise/EnterpriseDashboardView.vue')
+const EnterpriseProfileView = () => import('@/views/enterprise/EnterpriseProfileView.vue')
+const EnterpriseMembersView = () => import('@/views/enterprise/EnterpriseMembersView.vue')
+const EnterpriseQuoteView = () => import('@/views/enterprise/EnterpriseQuoteView.vue')
+const EnterpriseBatchCreateView = () => import('@/views/enterprise/EnterpriseBatchCreateView.vue')
+const EnterpriseBatchListView = () => import('@/views/enterprise/EnterpriseBatchListView.vue')
+const EnterpriseApiSettingsView = () => import('@/views/enterprise/EnterpriseApiSettingsView.vue')
+const EnterpriseApiLogsView = () => import('@/views/enterprise/EnterpriseApiLogsView.vue')
+const EnterpriseSettlementsView = () => import('@/views/enterprise/EnterpriseSettlementsView.vue')
 const NotFoundView = () => import('@/views/public/NotFoundView.vue')
 
 export const routes: RouteRecordRaw[] = [
@@ -56,6 +66,12 @@ export const routes: RouteRecordRaw[] = [
         name: 'register',
         component: RegisterView,
         meta: { title: '注册', area: 'public', guestOnly: true },
+      },
+      {
+        path: 'enterprise/register',
+        name: 'enterprise-register',
+        component: EnterpriseRegisterView,
+        meta: { title: '企业注册', area: 'public', guestOnly: true },
       },
       {
         path: 'cards',
@@ -140,8 +156,7 @@ export const routes: RouteRecordRaw[] = [
       {
         path: '',
         name: 'enterprise-home',
-        component: ModulePlaceholderView,
-        props: { title: '企业工作台', area: 'enterprise' },
+        component: EnterpriseDashboardView,
         meta: {
           title: '企业工作台',
           area: 'enterprise',
@@ -149,6 +164,16 @@ export const routes: RouteRecordRaw[] = [
           roles: ['ENTERPRISE_ADMIN', 'ENTERPRISE_MEMBER'],
         },
       },
+      { path: 'profile', name: 'enterprise-profile', component: EnterpriseProfileView, meta: { title: '企业认证', area: 'enterprise', requiresAuth: true, roles: ['ENTERPRISE_ADMIN', 'ENTERPRISE_MEMBER'] } },
+      { path: 'members', name: 'enterprise-members', component: EnterpriseMembersView, meta: { title: '企业成员', area: 'enterprise', requiresAuth: true, roles: ['ENTERPRISE_ADMIN'] } },
+      { path: 'quotes', name: 'enterprise-quotes', component: EnterpriseQuoteView, meta: { title: '企业批量报价', area: 'enterprise', requiresAuth: true, roles: ['ENTERPRISE_ADMIN', 'ENTERPRISE_MEMBER'] } },
+      { path: 'batches', name: 'enterprise-batches', component: EnterpriseBatchListView, meta: { title: '企业批次', area: 'enterprise', requiresAuth: true, roles: ['ENTERPRISE_ADMIN', 'ENTERPRISE_MEMBER'] } },
+      { path: 'batches/create', name: 'enterprise-batch-create', component: EnterpriseBatchCreateView, meta: { title: '创建企业批次', area: 'enterprise', requiresAuth: true, roles: ['ENTERPRISE_ADMIN', 'ENTERPRISE_MEMBER'] } },
+      { path: 'batches/:batchId', name: 'enterprise-batch-detail', component: EnterpriseBatchListView, meta: { title: '企业批次详情', area: 'enterprise', requiresAuth: true, roles: ['ENTERPRISE_ADMIN', 'ENTERPRISE_MEMBER'] } },
+      { path: 'api-keys', name: 'enterprise-api-keys', component: EnterpriseApiSettingsView, meta: { title: '开放接口配置', area: 'enterprise', requiresAuth: true, roles: ['ENTERPRISE_ADMIN'] } },
+      { path: 'ip-whitelist', redirect: { name: 'enterprise-api-keys' } },
+      { path: 'api-logs', name: 'enterprise-api-logs', component: EnterpriseApiLogsView, meta: { title: 'API 调用日志', area: 'enterprise', requiresAuth: true, roles: ['ENTERPRISE_ADMIN', 'ENTERPRISE_MEMBER'] } },
+      { path: 'settlements', name: 'enterprise-settlements', component: EnterpriseSettlementsView, meta: { title: '企业结算', area: 'enterprise', requiresAuth: true, roles: ['ENTERPRISE_ADMIN', 'ENTERPRISE_MEMBER'] } },
     ],
   },
   {
@@ -178,6 +203,12 @@ export const routes: RouteRecordRaw[] = [
           requiresAuth: true,
           roles: ['PLATFORM_ADMIN'],
         },
+      },
+      {
+        path: 'enterprises',
+        name: 'admin-enterprises',
+        component: AdminEnterpriseView,
+        meta: { title: '企业认证审核', area: 'admin', requiresAuth: true, roles: ['PLATFORM_ADMIN'] },
       },
       {
         path: 'card-catalog',
