@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { BadgeCheck, CreditCard, Home, LogOut, UserRound } from '@lucide/vue'
+import { BadgeCheck, CreditCard, Home, ListOrdered, LogOut, Send, UserRound } from '@lucide/vue'
 import { ElMessage } from 'element-plus'
 import { useRouter } from 'vue-router'
 
@@ -34,6 +34,12 @@ async function signOut() {
         </RouterLink>
         <RouterLink to="/user/payment-accounts">
           <CreditCard :size="17" />收款账户
+        </RouterLink>
+        <RouterLink to="/user/submit">
+          <Send :size="17" />提交卡券
+        </RouterLink>
+        <RouterLink to="/user/orders">
+          <ListOrdered :size="17" />我的订单
         </RouterLink>
       </nav>
       <div class="user-session">

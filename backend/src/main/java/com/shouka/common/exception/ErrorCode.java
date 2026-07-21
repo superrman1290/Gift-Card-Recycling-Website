@@ -20,6 +20,7 @@ public enum ErrorCode {
     CARD_DENOMINATION_NOT_FOUND(40405, "卡券面值不存在", HttpStatus.NOT_FOUND),
     RECOVERY_RATE_NOT_FOUND(40406, "回收率配置不存在", HttpStatus.NOT_FOUND),
     QUOTE_NOT_FOUND(40407, "报价不存在", HttpStatus.NOT_FOUND),
+    ORDER_NOT_FOUND(40408, "回收订单不存在", HttpStatus.NOT_FOUND),
     MOBILE_ALREADY_REGISTERED(40901, "该手机号已注册", HttpStatus.CONFLICT),
     IDENTITY_STATUS_CONFLICT(40902, "当前实名认证状态不允许此操作", HttpStatus.CONFLICT),
     DUPLICATE_PAYMENT_ACCOUNT(40903, "该收款账户已存在", HttpStatus.CONFLICT),
@@ -29,7 +30,13 @@ public enum ErrorCode {
     QUOTE_EXPIRED(40907, "报价已过期，请重新获取", HttpStatus.CONFLICT),
     CARD_PRODUCT_UNAVAILABLE(40908, "卡种或面值暂不可报价", HttpStatus.CONFLICT),
     RECOVERY_RATE_UNAVAILABLE(40909, "当前面值暂未配置可用回收率", HttpStatus.CONFLICT),
+    DUPLICATE_CARD_SUBMISSION(40910, "该卡号已提交，请勿重复提交", HttpStatus.CONFLICT),
+    IDEMPOTENCY_CONFLICT(40911, "幂等键已用于其他请求", HttpStatus.CONFLICT),
+    QUOTE_ALREADY_USED(40912, "该报价已创建订单", HttpStatus.CONFLICT),
+    ORDER_STATUS_CONFLICT(40913, "当前订单状态不允许此操作", HttpStatus.CONFLICT),
+    ORDER_REQUEST_MISMATCH(40914, "订单内容与报价不一致", HttpStatus.CONFLICT),
     LOGIN_RATE_LIMITED(42901, "登录失败次数过多，请稍后再试", HttpStatus.TOO_MANY_REQUESTS),
+    VERIFICATION_TASK_PUBLISH_FAILED(50301, "验卡任务发送失败，请使用原幂等键重试", HttpStatus.SERVICE_UNAVAILABLE),
     INTERNAL_ERROR(50000, "系统暂时不可用", HttpStatus.INTERNAL_SERVER_ERROR);
 
     private final int code;

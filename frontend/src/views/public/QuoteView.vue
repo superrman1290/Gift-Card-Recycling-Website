@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { CheckCircle2, Clock3, RefreshCw, TicketPercent } from '@lucide/vue'
+import { CheckCircle2, Clock3, RefreshCw, Send, TicketPercent } from '@lucide/vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import { createQuote, listCardProducts } from '@/api/catalog'
@@ -89,6 +89,11 @@ async function submit() {
   }
 }
 
+async function goToSubmission() {
+  if (!quote.value || !quoteValid.value) return
+  await router.push({ path: '/user/submit', query: { quoteId: quote.value.quoteId.toString() } })
+}
+
 onMounted(() => {
   timer = window.setInterval(() => (now.value = Date.now()), 1000)
   void load()
@@ -153,6 +158,9 @@ onBeforeUnmount(() => window.clearInterval(timer))
               </div>
             </dl>
             <p>{{ quoteValid ? '此金额已按当前回收率锁定，后续提交订单时将校验有效期。' : '请重新获取报价后再继续。' }}</p>
+            <el-button v-if="quoteValid" type="primary" @click="goToSubmission">
+              <Send :size="17" />提交卡券
+            </el-button>
             <el-button v-if="!quoteValid" type="primary" @click="submit">
               <RefreshCw :size="17" />重新报价
             </el-button>

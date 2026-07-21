@@ -72,7 +72,7 @@ management:
 info:
   app:
     name: ${spring.application.name}
-    stage: 03-card-quotation
+    stage: 04-recovery-order
 
 app:
   auth:

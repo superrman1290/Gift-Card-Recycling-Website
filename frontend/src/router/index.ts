@@ -16,9 +16,14 @@ const UserDashboardView = () => import('@/views/user/UserDashboardView.vue')
 const ProfileView = () => import('@/views/user/ProfileView.vue')
 const IdentityView = () => import('@/views/user/IdentityView.vue')
 const PaymentAccountsView = () => import('@/views/user/PaymentAccountsView.vue')
+const OrderSubmitView = () => import('@/views/user/OrderSubmitView.vue')
+const OrderListView = () => import('@/views/user/OrderListView.vue')
+const OrderDetailView = () => import('@/views/user/OrderDetailView.vue')
 const AdminDashboardView = () => import('@/views/admin/AdminDashboardView.vue')
 const IdentityReviewsView = () => import('@/views/admin/IdentityReviewsView.vue')
 const CardCatalogAdminView = () => import('@/views/admin/CardCatalogAdminView.vue')
+const AdminOrderListView = () => import('@/views/admin/AdminOrderListView.vue')
+const AdminOrderDetailView = () => import('@/views/admin/AdminOrderDetailView.vue')
 const ModulePlaceholderView = () => import('@/views/ModulePlaceholderView.vue')
 const NotFoundView = () => import('@/views/public/NotFoundView.vue')
 
@@ -95,6 +100,24 @@ export const routes: RouteRecordRaw[] = [
         component: PaymentAccountsView,
         meta: { title: '收款账户', area: 'user', requiresAuth: true, roles: ['USER'] },
       },
+      {
+        path: 'submit',
+        name: 'user-submit',
+        component: OrderSubmitView,
+        meta: { title: '提交卡券', area: 'user', requiresAuth: true, roles: ['USER'] },
+      },
+      {
+        path: 'orders',
+        name: 'user-orders',
+        component: OrderListView,
+        meta: { title: '我的订单', area: 'user', requiresAuth: true, roles: ['USER'] },
+      },
+      {
+        path: 'orders/:orderId',
+        name: 'user-order-detail',
+        component: OrderDetailView,
+        meta: { title: '订单详情', area: 'user', requiresAuth: true, roles: ['USER'] },
+      },
     ],
   },
   {
@@ -156,6 +179,28 @@ export const routes: RouteRecordRaw[] = [
         component: CardCatalogAdminView,
         meta: {
           title: '卡券配置',
+          area: 'admin',
+          requiresAuth: true,
+          roles: ['PLATFORM_ADMIN'],
+        },
+      },
+      {
+        path: 'orders',
+        name: 'admin-orders',
+        component: AdminOrderListView,
+        meta: {
+          title: '回收订单',
+          area: 'admin',
+          requiresAuth: true,
+          roles: ['PLATFORM_ADMIN'],
+        },
+      },
+      {
+        path: 'orders/:orderId',
+        name: 'admin-order-detail',
+        component: AdminOrderDetailView,
+        meta: {
+          title: '回收订单详情',
           area: 'admin',
           requiresAuth: true,
           roles: ['PLATFORM_ADMIN'],

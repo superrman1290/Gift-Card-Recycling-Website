@@ -1,11 +1,11 @@
 # 收卡网
 
-收卡网是面向个人用户与企业客户的礼品卡回收转让平台。当前已完成第三阶段“卡券目录与报价”：在认证、实名和收款账户能力之上，已提供卡券分类、卡种、面值、逐面值回收率、5 分钟实时报价、MySQL 报价留档、Redis 缓存和运营配置页面。订单、验卡、结算与库存将在后续阶段实现。
+收卡网是面向个人用户与企业客户的礼品卡回收转让平台。当前已完成第四阶段“回收订单”：在认证、实名、收款账户、卡券目录和限时报价能力之上，已实现卡号卡密加密提交、幂等创建、订单状态历史、RabbitMQ 验卡任务发布，以及用户端和运营端订单查询。真实验卡、风控、结算与库存将在后续阶段实现。
 
 ## 技术栈
 
 - 前端：Vue 3、TypeScript、Vite、Element Plus、Pinia、Vue Router、Axios。
-- 后端：Java 17、Spring Boot 3、Spring Security 6、MyBatis-Plus、Flyway、Spring Data Redis、Springdoc OpenAPI。
+- 后端：Java 17、Spring Boot 3、Spring Security 6、MyBatis-Plus、Flyway、Spring Data Redis、Spring AMQP、Springdoc OpenAPI。
 - 基础设施：MySQL 8、Redis、RabbitMQ、Docker Compose。
 
 ## 项目目录
@@ -44,7 +44,7 @@ shouka-platform
    docker compose ps
    ```
 
-3. 启动后端。Flyway 会自动执行 V1 至 V3 迁移。
+3. 启动后端。Flyway 会自动执行 V1 至 V4 迁移。
 
    ```bash
    cd backend
@@ -80,6 +80,8 @@ shouka-platform
 - 卡券目录与详情：`/cards`、`/cards/{cardProductId}`。
 - 实时报价：`/quote`，报价默认有效 5 分钟。
 - 卡券运营配置：`/admin/card-catalog`，支持分类、卡种、面值、回收率和历史。
+- 卡券提交与个人订单：`/user/submit?quoteId={quoteId}`、`/user/orders`。
+- 平台订单查询：`/admin/orders`，列表与详情始终只显示脱敏卡号和全隐藏卡密。
 - 本地平台管理员仅在 `BOOTSTRAP_ADMIN_ENABLED=true` 时按环境变量创建，不在源码中内置密码。
 
 ## 测试与构建
@@ -95,15 +97,18 @@ npm run lint
 npm run build
 ```
 
-后端测试使用 H2 MySQL 兼容模式验证迁移与业务集成；阶段验收还必须使用 Docker 中的真实 MySQL、Redis 完成运行验证。
+后端测试使用 H2 MySQL 兼容模式验证迁移与业务集成；阶段验收还必须使用 Docker 中的真实 MySQL、Redis、RabbitMQ 完成运行验证。
 
 报价有效期由 `QUOTE_EXPIRE_MINUTES` 配置，默认值为 `5`。报价金额使用 `BigDecimal` 按“面值 × 回收率 × 数量”计算并四舍五入到两位小数。
+
+订单提交只接受有效且未使用的报价。服务端重新校验报价、实名、收款账户归属、卡种、数量和面值；相同幂等键与相同请求返回原订单，不同请求复用同一幂等键返回冲突。每张卡生成一条持久化验卡任务并发布到 `shouka.card.verify.tasks`，第四阶段只负责生产消息，不消费或执行真实验卡。
 
 ## 安全说明
 
 - Access Token 默认 30 分钟，Refresh Token 默认 7 天并在每次刷新时轮换。
 - 数据库只保存 Refresh Token 的 SHA-256，不保存原始令牌。
-- 身份证号与收款账号使用 AES-256-GCM 加密，API 仅返回脱敏值。
+- 身份证号、收款账号、卡号和卡密使用 AES-256-GCM 加密；卡号使用派生 HMAC-SHA256 摘要防重复提交。
+- API 不返回卡号卡密密文或明文，卡密始终显示为固定掩码；RabbitMQ 消息只携带密文。
 - 退出后当前 Access Token 写入 Redis 黑名单直至过期。
 - 连续登录失败达到阈值后由 Redis 临时锁定手机号。
 

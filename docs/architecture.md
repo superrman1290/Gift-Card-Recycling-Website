@@ -2,7 +2,7 @@
 
 ## 总体架构
 
-系统采用模块化单体。Vue 单页应用访问 Spring Boot REST API；Spring Security 执行 JWT 身份认证和角色授权；MySQL 持久化用户、卡券配置与不可变报价，Redis 保存短期认证状态和限时报价，RabbitMQ 保留给后续异步验卡阶段。
+系统采用模块化单体。Vue 单页应用访问 Spring Boot REST API；Spring Security 执行 JWT 身份认证和角色授权；MySQL 持久化用户、卡券配置、不可变报价、回收订单与验卡任务，Redis 保存短期认证状态和限时报价，RabbitMQ 承载异步验卡任务。
 
 ```text
 Browser
@@ -19,7 +19,9 @@ Browser
 
 Auth Application Service -> Redis (SMS、登录失败、Access Token 黑名单)
 Quote Application Service -> MySQL (不可变报价) + Redis (5 分钟报价缓存)
-Future verification flow -> RabbitMQ
+Recovery Order Service -> MySQL (订单、加密卡券、状态历史、持久化任务、幂等记录)
+Verification Task Dispatcher -> RabbitMQ (只含密文的验卡任务)
+Future verification consumer <- RabbitMQ
 ```
 
 ## 后端模块边界
@@ -32,7 +34,8 @@ Future verification flow -> RabbitMQ
 | system | 基础连通性、异常与权限测试接口 |
 | cardcatalog | 分类、卡种、面值、启用状态和用户可见目录 |
 | quotation | 逐面值回收率、变更历史、BigDecimal 报价和 Redis 缓存 |
-| enterprise、order 等 | 保留后续阶段领域边界，当前未实现业务 |
+| recoveryorder | 回收订单、加密卡券、幂等、状态机、脱敏查询与验卡任务发布 |
+| enterprise、settlement、inventory 等 | 保留后续阶段领域边界，当前未实现业务 |
 
 Controller 只负责参数校验、当前身份接收和响应封装；事务与状态约束位于 Application Service；MyBatis-Plus Mapper 负责数据访问。
 
@@ -62,6 +65,8 @@ Controller 只负责参数校验、当前身份接收和响应封装；事务与
 - 身份证号和收款账号使用随机 12 字节 IV 的 AES-256-GCM 加密，密文带密钥版本前缀。
 - 收款账号另存 SHA-256 用于同用户重复检查。
 - 数据库保存预计算脱敏值，列表及详情接口不解密或返回原文。
+- 卡号和卡密同样使用 AES-256-GCM；卡号通过从主密钥按用途派生的 HMAC-SHA256 摘要执行全局防重。
+- 验卡任务消息只发送数据库中的密文字段，用户端和管理端均不提供明文查看入口。
 
 ## 卡券目录与报价
 
@@ -72,6 +77,17 @@ Controller 只负责参数校验、当前身份接收和响应封装；事务与
 5. 查询优先读取 Redis，未命中时回退 MySQL；有效报价重新缓存到剩余 TTL。
 6. 运营端回收率写入当前表，并在同一事务追加不可变历史记录。
 
+## 回收订单与验卡任务发布
+
+1. 创建订单前重新校验实名状态、收款账户归属、报价归属/有效期，以及请求中的卡种、数量和面值。
+2. 规范化请求生成 SHA-256，请求卡号先转换为 HMAC 摘要；幂等键、报价和卡号分别由数据库唯一约束兜底并发竞争。
+3. 同一事务写入订单、加密卡券、初始状态历史、每卡一条验卡任务和 24 小时幂等结果，并把报价标记为 `CONSUMED`。
+4. 事务提交后读取 `PENDING` 任务，向 durable direct exchange `shouka.card.verify` 发布，路由键为 `card.verify.requested`。
+5. 发布成功后任务转为 `PUBLISHED`；发布失败保留持久化任务并返回 503，客户端使用原幂等键重试时只补发未发布任务。
+6. 用户查询强制带 `user_id` 条件；管理端可跨用户筛选，但两类详情使用同一脱敏映射。
+
+当前发布流程不是完整事务消息：若进程在 Broker 已接收但数据库尚未标记 `PUBLISHED` 时中断，后续可能再次发送相同 `messageId`。第五阶段消费者必须按 `messageId` 幂等处理。
+
 ## 前端结构
 
 - `api` 封装请求、Bearer Header、401 单次刷新和统一错误消息。
@@ -79,3 +95,4 @@ Controller 只负责参数校验、当前身份接收和响应封装；事务与
 - `router` 同时检查登录态和角色；服务端权限仍是最终边界。
 - 公共、个人和工作台布局分离，业务页面提供加载、空数据、失败和提交状态。
 - 卡券目录、详情和报价使用公开布局；运营配置使用管理员工作台和服务端角色授权。
+- 卡券提交和个人订单使用个人中心布局；平台订单列表/详情使用运营工作台，移动端保留可滚动导航和表格容器。

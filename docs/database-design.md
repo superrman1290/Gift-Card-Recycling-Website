@@ -47,17 +47,31 @@ V2 为 `sys_user` 新增 `nickname`、`last_login_at`、`password_updated_at`，
 
 V3 索引覆盖公开目录的启用/排序查询、回收率按卡种查询、历史按卡种/面值/时间查询，以及报价按状态/过期时间和用户查询。报价缓存不替代 MySQL 记录，Redis 键格式为 `quote:card:{quoteId}`。
 
+## V4 回收订单表
+
+| 表 | 用途 | 关键约束与敏感字段 |
+| --- | --- | --- |
+| idempotency_record | 订单创建幂等结果 | `(business_type, idempotency_key)` 唯一；保存请求 SHA-256、所属用户、资源和 24 小时有效期 |
+| recovery_order | 报价生成的回收订单快照 | `order_no`、`quote_id` 分别唯一；保存卡种、面值、数量、费率、预计金额、收款账户和来源 |
+| recovery_order_card | 订单卡券 | `card_no_hash` 全局唯一；卡号/卡密 AES-GCM 密文，卡号 HMAC-SHA256 与脱敏值 |
+| order_status_history | 不可变订单状态记录 | 保存新旧状态、操作类型、操作人、备注、请求 ID 和时间 |
+| card_verify_task | 每卡一条验卡任务 | `task_no`、`message_id`、`order_card_id` 分别唯一；保存发布状态、次数、时间和最后错误 |
+
+V4 主要索引覆盖用户订单时间线、平台按状态/卡种筛选、订单卡券、订单状态历史，以及待发布验卡任务扫描。订单实体保留 `version` 字段供后续并发状态迁移使用；当前 MyBatis-Plus 启用分页插件，逻辑删除继续使用统一配置。
+
 ## 数据安全
 
 - `sys_user.password_hash` 保存 BCrypt，不保存明文密码。
 - 身份证号和收款账号密文包含 `key_version:base64(iv+ciphertext+tag)`。
 - API 读取 `id_card_no_masked`、`account_no_masked`，普通查询不返回密文。
 - Refresh Token 原文不落库，重放由 `revoked_at` 和 `replaced_by_token_hash` 检测。
+- `recovery_order_card` 的卡号和卡密只保存 AES-GCM 密文；API 读取 `card_no_masked` 并对卡密返回固定掩码。
+- 卡号 HMAC 使用按用途派生的密钥，不使用可离线枚举的无密钥 SHA-256；RabbitMQ 消息同样只携带密文。
 
 ## 初始数据
 
-V1 预置七类角色；V2 新增用户资料、实名、收款账户和审核权限。V3 预置 3 个分类、3 个卡种、8 个面值、初始逐面值回收率和目录/报价管理权限。生产默认不创建用户。开发管理员仅在 `BOOTSTRAP_ADMIN_ENABLED=true` 且凭据由环境变量提供时创建或补充角色。
+V1 预置七类角色；V2 新增用户资料、实名、收款账户和审核权限。V3 预置 3 个分类、3 个卡种、8 个面值、初始逐面值回收率和目录/报价管理权限。V4 新增用户订单创建/读取权限与平台订单读取权限，不预置业务订单。生产默认不创建用户。开发管理员仅在 `BOOTSTRAP_ADMIN_ENABLED=true` 且凭据由环境变量提供时创建或补充角色。
 
 ## 后续迁移
 
-V4 将在第三阶段基线之上新增订单和加密卡密结构，不修改已执行的 V1 至 V3 文件。
+V5 在第四阶段基线之上扩展验卡消费和结果处理，不修改已执行的 V1 至 V4 文件。

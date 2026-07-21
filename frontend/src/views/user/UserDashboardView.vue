@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { BadgeCheck, CreditCard, ShieldCheck, UserRound } from '@lucide/vue'
+import { BadgeCheck, CreditCard, ListOrdered, Send, ShieldCheck, UserRound } from '@lucide/vue'
 
 import { apiErrorMessage } from '@/api/http'
 import { getProfile } from '@/api/user'
@@ -67,6 +67,12 @@ onMounted(load)
         </RouterLink>
         <RouterLink to="/user/payment-accounts">
           <CreditCard :size="21" /><span><strong>收款账户</strong><small>管理结算收款方式</small></span><b>管理</b>
+        </RouterLink>
+        <RouterLink to="/cards">
+          <Send :size="21" /><span><strong>提交卡券</strong><small>选择卡种并获取实时报价</small></span><b>开始</b>
+        </RouterLink>
+        <RouterLink to="/user/orders">
+          <ListOrdered :size="21" /><span><strong>我的订单</strong><small>查看回收进度和脱敏卡券</small></span><b>查看</b>
         </RouterLink>
       </div>
     </template>

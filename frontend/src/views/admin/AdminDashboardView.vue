@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
-import { BadgeCheck, ShieldCheck, UsersRound } from '@lucide/vue'
+import { BadgeCheck, ListOrdered, ShieldCheck, UsersRound } from '@lucide/vue'
 
 import { apiErrorMessage } from '@/api/http'
 import { listIdentityReviews } from '@/api/user'
@@ -40,12 +40,15 @@ onMounted(load)
     <template v-else>
       <div class="summary-strip admin-summary">
         <div><span>待审实名</span><strong>{{ pendingCount }}</strong></div>
-        <div><span>当前阶段</span><strong>02</strong></div>
+        <div><span>当前阶段</span><strong>04</strong></div>
         <div><span>认证方式</span><strong>JWT</strong></div>
       </div>
       <div class="action-list">
         <RouterLink to="/admin/identity-reviews">
           <BadgeCheck :size="21" /><span><strong>实名认证审核</strong><small>处理个人用户实名申请</small></span><b>{{ pendingCount }} 待办</b>
+        </RouterLink>
+        <RouterLink to="/admin/orders">
+          <ListOrdered :size="21" /><span><strong>回收订单</strong><small>查询平台订单与脱敏卡券</small></span><b>查看</b>
         </RouterLink>
         <div class="disabled-action">
           <UsersRound :size="21" /><span><strong>用户管理</strong><small>后续阶段开放</small></span>

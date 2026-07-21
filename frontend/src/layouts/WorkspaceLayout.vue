@@ -5,6 +5,7 @@ import {
   BadgeCheck,
   Building2,
   LayoutDashboard,
+  ListOrdered,
   LogOut,
   PanelLeftClose,
   PanelLeftOpen,
@@ -60,6 +61,15 @@ async function signOut() {
         >
           <Tickets :size="19" />
           <span v-show="!appStore.sidebarCollapsed">卡券配置</span>
+        </RouterLink>
+        <RouterLink
+          v-if="mode === 'admin'"
+          to="/admin/orders"
+          aria-label="回收订单"
+          title="回收订单"
+        >
+          <ListOrdered :size="19" />
+          <span v-show="!appStore.sidebarCollapsed">回收订单</span>
         </RouterLink>
       </nav>
     </aside>

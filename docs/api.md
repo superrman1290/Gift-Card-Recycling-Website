@@ -55,6 +55,9 @@
 | POST | `/users/me/payment-accounts` | USER | 新增收款账户 |
 | PATCH | `/users/me/payment-accounts/{id}/default` | USER | 设置默认账户 |
 | DELETE | `/users/me/payment-accounts/{id}` | USER | 逻辑删除账户 |
+| POST | `/users/me/orders` | USER | 使用有效报价幂等创建回收订单 |
+| GET | `/users/me/orders?status={status}&page=1&pageSize=20` | USER | 分页查询本人订单 |
+| GET | `/users/me/orders/{orderId}` | USER | 查询本人订单脱敏详情与状态历史 |
 
 实名认证请求：
 
@@ -81,12 +84,38 @@
 
 `accountType` 支持 `BANK_CARD`、`ALIPAY`、`WECHAT`。账户姓名必须匹配已通过实名，账号响应仅返回脱敏值。
 
+创建回收订单请求：
+
+```json
+{
+  "quoteId": 7,
+  "cardProductId": 1,
+  "cards": [
+    {
+      "cardNo": "JD10000000001001",
+      "cardPassword": "secret-value",
+      "faceValue": 100.00
+    }
+  ],
+  "paymentAccountId": 3,
+  "sourceType": "PERSONAL_PURCHASE",
+  "sourceDescription": "本人购买",
+  "idempotencyKey": "user-6-order-4eecf807-2982-4d33-9b1b-13b664a4d032"
+}
+```
+
+`sourceType` 支持 `PERSONAL_PURCHASE`、`EMPLOYEE_BENEFIT`、`GIFT`、`ENTERPRISE_INVENTORY`、`OTHER`。服务端要求实名通过、收款账户属于当前用户、报价有效且未使用，并校验卡种、卡券数量与每张面值完全匹配报价。每次最多 100 张卡；同一幂等键和相同请求返回原订单，不会重复创建任务。
+
+订单详情只返回 `cardNoMasked` 和固定 `cardPasswordMasked`，同时返回卡券状态、验卡任务发布状态与完整订单状态历史。接口不会返回数据库密文或明文卡号卡密。
+
 ## 管理端接口
 
 | 方法 | 路径 | 权限 | 用途 |
 | --- | --- | --- | --- |
 | GET | `/admin/identity-verifications?status=PENDING` | PLATFORM_ADMIN | 按状态查询实名申请 |
 | PATCH | `/admin/identity-verifications/{id}` | PLATFORM_ADMIN | 通过或拒绝待审核申请 |
+| GET | `/admin/orders?status={status}&productId={id}&userId={id}&page=1&pageSize=20` | PLATFORM_ADMIN | 分页筛选平台回收订单 |
+| GET | `/admin/orders/{orderId}` | PLATFORM_ADMIN | 查询平台订单脱敏详情与状态历史 |
 
 审核请求：
 
@@ -98,6 +127,8 @@
 ```
 
 `result` 为 `APPROVED` 或 `REJECTED`；拒绝时 `remark` 必填。
+
+订单列表的 `status`、`productId`、`userId` 均可选，`pageSize` 范围为 1 至 100。管理端详情沿用用户端脱敏策略，平台管理员也不能查看卡密明文。
 
 ## 卡券目录与报价接口
 
@@ -163,12 +194,18 @@
 | 40301 | 403 | 用户账号不可用 |
 | 40302 | 403 | 未通过实名认证 |
 | 40401/40402 | 404 | 实名或收款账户不存在 |
-| 40403-40407 | 404 | 分类、卡种、面值、回收率或报价不存在 |
+| 40403-40408 | 404 | 分类、卡种、面值、回收率、报价或回收订单不存在 |
 | 40901 | 409 | 手机号已注册 |
 | 40902 | 409 | 实名状态冲突 |
 | 40903 | 409 | 收款账户重复 |
 | 40904-40906 | 409 | 分类编码、卡种编码或卡种面值重复 |
 | 40907 | 409 | 报价已过期 |
 | 40908/40909 | 409 | 卡种、面值或回收率暂不可报价 |
+| 40910 | 409 | 卡号已提交或当前请求中重复 |
+| 40911 | 409 | 幂等键已用于其他用户/请求或相同请求仍在处理中 |
+| 40912 | 409 | 报价已创建订单 |
+| 40913 | 409 | 订单状态迁移冲突 |
+| 40914 | 409 | 订单卡种、数量或面值与报价不一致 |
 | 42901 | 429 | 登录失败次数达到限制 |
+| 50301 | 503 | 验卡任务发布失败，应使用原幂等键重试 |
 | 50000 | 500 | 未预期系统错误 |
