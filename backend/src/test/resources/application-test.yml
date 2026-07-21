@@ -41,6 +41,8 @@ app:
     enabled: true
     mobile: "13900000000"
     password: "Admin@Test123"
+  quote:
+    expire-minutes: 5
 
 logging:
   level:

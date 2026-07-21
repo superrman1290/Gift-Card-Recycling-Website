@@ -8,6 +8,7 @@ import {
   LogOut,
   PanelLeftClose,
   PanelLeftOpen,
+  Tickets,
 } from '@lucide/vue'
 import { ElMessage } from 'element-plus'
 import { useRouter } from 'vue-router'
@@ -50,6 +51,15 @@ async function signOut() {
         >
           <BadgeCheck :size="19" />
           <span v-show="!appStore.sidebarCollapsed">实名认证</span>
+        </RouterLink>
+        <RouterLink
+          v-if="mode === 'admin'"
+          to="/admin/card-catalog"
+          aria-label="卡券配置"
+          title="卡券配置"
+        >
+          <Tickets :size="19" />
+          <span v-show="!appStore.sidebarCollapsed">卡券配置</span>
         </RouterLink>
       </nav>
     </aside>

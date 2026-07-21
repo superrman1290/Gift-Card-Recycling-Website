@@ -21,6 +21,7 @@
 | LOGIN_LOCK_MINUTES | 登录锁定时间 | 15 |
 | CARD_SECRET_KEY | 身份证/账户 AES 密钥 | Base64，解码后 32 字节 |
 | CARD_SECRET_KEY_VERSION | 密文版本 | `v1` |
+| QUOTE_EXPIRE_MINUTES | 报价与 Redis 缓存 TTL（分钟） | 5 |
 
 生成 32 字节 Base64 密钥示例：
 
@@ -54,13 +55,15 @@ Runner 只在用户不存在时创建 BCrypt 密码，并确保分配 `PLATFORM_
 2. 单实例执行 Flyway 迁移并检查 `flyway_schema_history`。
 3. 发布后端并检查 `/actuator/health`。
 4. 发布前端静态文件，配置 `/api` 反向代理。
-5. 验证登录、刷新、退出、角色 403、实名与收款账户关键流程。
+5. 验证登录、刷新、退出、角色 403、实名、收款账户、公开目录和报价关键流程。
+6. 创建报价后检查 MySQL `card_quote` 记录，以及 Redis `quote:card:{quoteId}` 的存在性和剩余 TTL。
 
 ## 生产注意事项
 
 - MySQL、Redis、RabbitMQ 使用托管服务或独立高可用集群，不暴露公网端口。
 - TLS 在入口网关终止，内部敏感链路也应加密。
 - Redis 必须持久化或采用高可用策略，避免黑名单与登录限制意外丢失。
+- Redis 报价缓存丢失不会丢失报价，查询会回退 MySQL；容量规划仍需包含报价有效期内的峰值键数量。
 - Actuator 只暴露 `health` 和 `info`，健康详情不可公开。
 - JWT 密钥轮换会使旧 Access Token 失效；泄露时同时撤销数据库 Refresh Token。
 - AES 密钥先加入解密密钥环，再切换写入版本，完成旧数据重加密后才能删除旧版本。

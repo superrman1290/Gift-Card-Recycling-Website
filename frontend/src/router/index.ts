@@ -9,12 +9,16 @@ const WorkspaceLayout = () => import('@/layouts/WorkspaceLayout.vue')
 const HomeView = () => import('@/views/public/HomeView.vue')
 const LoginView = () => import('@/views/public/LoginView.vue')
 const RegisterView = () => import('@/views/public/RegisterView.vue')
+const CardCatalogView = () => import('@/views/public/CardCatalogView.vue')
+const CardProductDetailView = () => import('@/views/public/CardProductDetailView.vue')
+const QuoteView = () => import('@/views/public/QuoteView.vue')
 const UserDashboardView = () => import('@/views/user/UserDashboardView.vue')
 const ProfileView = () => import('@/views/user/ProfileView.vue')
 const IdentityView = () => import('@/views/user/IdentityView.vue')
 const PaymentAccountsView = () => import('@/views/user/PaymentAccountsView.vue')
 const AdminDashboardView = () => import('@/views/admin/AdminDashboardView.vue')
 const IdentityReviewsView = () => import('@/views/admin/IdentityReviewsView.vue')
+const CardCatalogAdminView = () => import('@/views/admin/CardCatalogAdminView.vue')
 const ModulePlaceholderView = () => import('@/views/ModulePlaceholderView.vue')
 const NotFoundView = () => import('@/views/public/NotFoundView.vue')
 
@@ -41,6 +45,24 @@ export const routes: RouteRecordRaw[] = [
         name: 'register',
         component: RegisterView,
         meta: { title: '注册', area: 'public', guestOnly: true },
+      },
+      {
+        path: 'cards',
+        name: 'card-catalog',
+        component: CardCatalogView,
+        meta: { title: '卡券目录', area: 'public' },
+      },
+      {
+        path: 'cards/:cardProductId',
+        name: 'card-product-detail',
+        component: CardProductDetailView,
+        meta: { title: '卡券详情', area: 'public' },
+      },
+      {
+        path: 'quote',
+        name: 'quote',
+        component: QuoteView,
+        meta: { title: '实时报价', area: 'public' },
       },
     ],
   },
@@ -123,6 +145,17 @@ export const routes: RouteRecordRaw[] = [
         component: IdentityReviewsView,
         meta: {
           title: '实名认证审核',
+          area: 'admin',
+          requiresAuth: true,
+          roles: ['PLATFORM_ADMIN'],
+        },
+      },
+      {
+        path: 'card-catalog',
+        name: 'admin-card-catalog',
+        component: CardCatalogAdminView,
+        meta: {
+          title: '卡券配置',
           area: 'admin',
           requiresAuth: true,
           roles: ['PLATFORM_ADMIN'],

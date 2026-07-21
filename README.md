@@ -1,6 +1,6 @@
 # 收卡网
 
-收卡网是面向个人用户与企业客户的礼品卡回收转让平台。当前已完成第二阶段“用户认证与权限”：手机号注册、模拟短信、BCrypt 登录、JWT/Refresh Token 生命周期、实名审核、收款账户和前后端角色守卫均可运行；卡券目录、报价、订单、验卡、结算与库存将在后续阶段实现。
+收卡网是面向个人用户与企业客户的礼品卡回收转让平台。当前已完成第三阶段“卡券目录与报价”：在认证、实名和收款账户能力之上，已提供卡券分类、卡种、面值、逐面值回收率、5 分钟实时报价、MySQL 报价留档、Redis 缓存和运营配置页面。订单、验卡、结算与库存将在后续阶段实现。
 
 ## 技术栈
 
@@ -44,7 +44,7 @@ shouka-platform
    docker compose ps
    ```
 
-3. 启动后端。Flyway 会自动执行 V1、V2 迁移。
+3. 启动后端。Flyway 会自动执行 V1 至 V3 迁移。
 
    ```bash
    cd backend
@@ -71,12 +71,15 @@ shouka-platform
 | RabbitMQ | localhost:5672 |
 | RabbitMQ 管理后台 | http://localhost:15672 |
 
-## 第二阶段入口
+## 主要入口
 
 - 注册页：`/register`，开发环境验证码取自 `MOCK_SMS_CODE`。
 - 登录页：`/login`，个人用户登录后进入 `/user`。
 - 实名与收款账户：`/user/identity`、`/user/payment-accounts`。
 - 运营后台：`/admin`，实名审核位于 `/admin/identity-reviews`。
+- 卡券目录与详情：`/cards`、`/cards/{cardProductId}`。
+- 实时报价：`/quote`，报价默认有效 5 分钟。
+- 卡券运营配置：`/admin/card-catalog`，支持分类、卡种、面值、回收率和历史。
 - 本地平台管理员仅在 `BOOTSTRAP_ADMIN_ENABLED=true` 时按环境变量创建，不在源码中内置密码。
 
 ## 测试与构建
@@ -93,6 +96,8 @@ npm run build
 ```
 
 后端测试使用 H2 MySQL 兼容模式验证迁移与业务集成；阶段验收还必须使用 Docker 中的真实 MySQL、Redis 完成运行验证。
+
+报价有效期由 `QUOTE_EXPIRE_MINUTES` 配置，默认值为 `5`。报价金额使用 `BigDecimal` 按“面值 × 回收率 × 数量”计算并四舍五入到两位小数。
 
 ## 安全说明
 

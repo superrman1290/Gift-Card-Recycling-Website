@@ -99,6 +99,47 @@
 
 `result` 为 `APPROVED` 或 `REJECTED`；拒绝时 `remark` 必填。
 
+## 卡券目录与报价接口
+
+| 方法 | 路径 | 权限 | 用途 |
+| --- | --- | --- | --- |
+| GET | `/cards/categories` | 公开 | 查询启用分类与可见卡种数 |
+| GET | `/cards/products?categoryId={id}` | 公开 | 查询启用卡种、面值和当前回收率 |
+| GET | `/cards/products/{productId}` | 公开 | 查询一个可用卡种详情 |
+| POST | `/quotes` | 公开，可选登录 | 创建 5 分钟实时报价 |
+| GET | `/quotes/{quoteId}` | 公开 | 查询报价和当前有效状态 |
+
+报价请求：
+
+```json
+{
+  "cardProductId": 1,
+  "faceValue": 100.00,
+  "quantity": 3
+}
+```
+
+金额由服务端按 `faceValue × recoveryRate × quantity` 计算。例如回收率 `0.940000` 时，上述报价返回 `estimatedAmount: 282.00`。响应同时包含报价编号、卡种快照、回收率、`expiresAt` 和 `valid`。
+
+## 卡券运营接口
+
+| 方法 | 路径 | 权限 | 用途 |
+| --- | --- | --- | --- |
+| GET/POST | `/admin/card-catalog/categories` | PLATFORM_ADMIN | 查询或新增分类 |
+| PUT | `/admin/card-catalog/categories/{id}` | PLATFORM_ADMIN | 编辑分类 |
+| PATCH | `/admin/card-catalog/categories/{id}/status` | PLATFORM_ADMIN | 启用或停用分类 |
+| GET/POST | `/admin/card-catalog/products` | PLATFORM_ADMIN | 查询或新增卡种 |
+| PUT | `/admin/card-catalog/products/{id}` | PLATFORM_ADMIN | 编辑卡种 |
+| PATCH | `/admin/card-catalog/products/{id}/status` | PLATFORM_ADMIN | 启用或停用卡种 |
+| POST | `/admin/card-catalog/products/{id}/denominations` | PLATFORM_ADMIN | 新增面值 |
+| PUT | `/admin/card-catalog/denominations/{id}` | PLATFORM_ADMIN | 编辑面值 |
+| PATCH | `/admin/card-catalog/denominations/{id}/status` | PLATFORM_ADMIN | 启用或停用面值 |
+| GET | `/admin/recovery-rates?productId={id}` | PLATFORM_ADMIN | 查询当前逐面值回收率 |
+| PUT | `/admin/recovery-rates/{denominationId}` | PLATFORM_ADMIN | 新增或更新回收率 |
+| GET | `/admin/recovery-rates/history?productId={id}` | PLATFORM_ADMIN | 查询费率变更历史 |
+
+回收率变更请求必须提供 `recoveryRate`、`enabled` 和非空 `changeReason`；服务端在同一事务更新当前值并追加审计历史。
+
 ## 基础接口
 
 | 方法 | 路径 | 权限 | 用途 |
@@ -122,8 +163,12 @@
 | 40301 | 403 | 用户账号不可用 |
 | 40302 | 403 | 未通过实名认证 |
 | 40401/40402 | 404 | 实名或收款账户不存在 |
+| 40403-40407 | 404 | 分类、卡种、面值、回收率或报价不存在 |
 | 40901 | 409 | 手机号已注册 |
 | 40902 | 409 | 实名状态冲突 |
 | 40903 | 409 | 收款账户重复 |
+| 40904-40906 | 409 | 分类编码、卡种编码或卡种面值重复 |
+| 40907 | 409 | 报价已过期 |
+| 40908/40909 | 409 | 卡种、面值或回收率暂不可报价 |
 | 42901 | 429 | 登录失败次数达到限制 |
 | 50000 | 500 | 未预期系统错误 |

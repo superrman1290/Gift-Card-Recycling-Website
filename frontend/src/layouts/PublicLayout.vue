@@ -1,6 +1,17 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { Building2, CircleUserRound, LayoutDashboard, LogIn, LogOut, Menu, UserPlus, X } from '@lucide/vue'
+import {
+  Building2,
+  CircleUserRound,
+  CreditCard,
+  LayoutDashboard,
+  LogIn,
+  LogOut,
+  Menu,
+  TicketPercent,
+  UserPlus,
+  X,
+} from '@lucide/vue'
 import { ElMessage } from 'element-plus'
 import { useRouter } from 'vue-router'
 
@@ -43,6 +54,12 @@ async function signOut() {
         aria-label="主要导航"
         @click="menuOpen = false"
       >
+        <RouterLink to="/cards">
+          <CreditCard :size="18" />卡券
+        </RouterLink>
+        <RouterLink to="/quote">
+          <TicketPercent :size="18" />报价
+        </RouterLink>
         <template v-if="!authStore.authenticated">
           <RouterLink to="/login">
             <LogIn :size="18" />登录

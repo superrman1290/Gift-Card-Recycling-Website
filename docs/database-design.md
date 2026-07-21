@@ -34,6 +34,19 @@ V2 为 `sys_user` 新增 `nickname`、`last_login_at`、`password_updated_at`，
 - `idx_user_payment_account_user(user_id, deleted, is_default)` 支持账户列表。
 - `idx_user_payment_account_hash(user_id, account_no_hash, deleted)` 支持重复账户检查。
 
+## V3 卡券目录与报价表
+
+| 表 | 用途 | 关键约束 |
+| --- | --- | --- |
+| card_category | 卡券分类 | `code` 唯一；启用、排序和逻辑删除 |
+| card_product | 卡种与发行方信息 | `code` 唯一；外键关联分类 |
+| card_denomination | 卡种可报价面值 | `(product_id, face_value)` 唯一 |
+| card_recovery_rate | 每个面值的当前回收率 | `denomination_id` 唯一；`DECIMAL(8,6)` |
+| card_recovery_rate_history | 回收率审计历史 | 保存 old/new rate、操作人、原因和时间 |
+| card_quote | 不可变报价快照 | `quote_no` 唯一；金额 `DECIMAL(18,2)`；保存过期时间 |
+
+V3 索引覆盖公开目录的启用/排序查询、回收率按卡种查询、历史按卡种/面值/时间查询，以及报价按状态/过期时间和用户查询。报价缓存不替代 MySQL 记录，Redis 键格式为 `quote:card:{quoteId}`。
+
 ## 数据安全
 
 - `sys_user.password_hash` 保存 BCrypt，不保存明文密码。
@@ -43,8 +56,8 @@ V2 为 `sys_user` 新增 `nickname`、`last_login_at`、`password_updated_at`，
 
 ## 初始数据
 
-V1 预置七类角色；V2 新增用户资料、实名、收款账户和审核权限。生产默认不创建用户。开发管理员仅在 `BOOTSTRAP_ADMIN_ENABLED=true` 且凭据由环境变量提供时创建或补充角色。
+V1 预置七类角色；V2 新增用户资料、实名、收款账户和审核权限。V3 预置 3 个分类、3 个卡种、8 个面值、初始逐面值回收率和目录/报价管理权限。生产默认不创建用户。开发管理员仅在 `BOOTSTRAP_ADMIN_ENABLED=true` 且凭据由环境变量提供时创建或补充角色。
 
 ## 后续迁移
 
-V3 将新增卡券分类、卡种、面额、回收率、报价记录与 Redis 报价缓存所需持久化结构。
+V4 将在第三阶段基线之上新增订单和加密卡密结构，不修改已执行的 V1 至 V3 文件。

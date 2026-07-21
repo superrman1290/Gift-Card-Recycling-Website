@@ -30,6 +30,8 @@ app:
     enabled: ${BOOTSTRAP_ADMIN_ENABLED:false}
     mobile: ${BOOTSTRAP_ADMIN_MOBILE:}
     password: ${BOOTSTRAP_ADMIN_PASSWORD:}
+  quote:
+    expire-minutes: ${QUOTE_EXPIRE_MINUTES:5}
 
 file-storage:
   type: ${FILE_STORAGE_TYPE}

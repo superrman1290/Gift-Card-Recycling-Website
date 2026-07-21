@@ -72,7 +72,7 @@ management:
 info:
   app:
     name: ${spring.application.name}
-    stage: 02-auth-user
+    stage: 03-card-quotation
 
 app:
   auth:
@@ -90,6 +90,8 @@ app:
     enabled: ${BOOTSTRAP_ADMIN_ENABLED:false}
     mobile: ${BOOTSTRAP_ADMIN_MOBILE:}
     password: ${BOOTSTRAP_ADMIN_PASSWORD:}
+  quote:
+    expire-minutes: ${QUOTE_EXPIRE_MINUTES:5}
 
 logging:
   level:
