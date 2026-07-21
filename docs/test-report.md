@@ -2,7 +2,7 @@
 
 ## 测试范围
 
-第一阶段覆盖统一响应、请求 ID、Spring Security 401/403、公开与受保护接口、Flyway 基础角色数据、前端金额格式化、前端类型检查和生产构建。
+第一阶段覆盖统一响应、请求 ID、Spring Security 401/403、公开与受保护接口、Flyway 基础角色数据、前端金额格式化、前端类型检查、生产构建，以及 Docker 基础设施和前后端本机运行验收。
 
 ## 自动化测试
 
@@ -18,20 +18,22 @@
 
 | 服务 | 结果 |
 | --- | --- |
-| MySQL | 未验收：执行环境没有 Docker 命令 |
-| Redis | 未验收：执行环境没有 Docker 命令 |
-| RabbitMQ | 未验收：执行环境没有 Docker 命令 |
-| 后端 | 测试配置独立启动通过；公开接口 200、匿名受保护接口 401、统一异常 400 |
+| Docker | Docker Desktop 4.83.0、Engine 29.6.2、Compose v5.3.1，WSL 2 Linux 引擎正常 |
+| MySQL | `mysql:8.4` 容器健康；Flyway V1 执行成功，历史记录 `success=1`，5 张基础业务表已创建 |
+| Redis | `redis:7.4-alpine` 容器健康；使用配置密码执行 `PING` 返回 `PONG` |
+| RabbitMQ | `rabbitmq:4.1-management-alpine` 容器健康；`rabbitmq-diagnostics -q ping` 返回成功 |
+| 后端 | Java 17 生产配置 JAR 启动通过；经前端代理访问公开接口 200，匿名受保护接口 401 |
 | Swagger | `/swagger-ui/index.html` 返回 200，`/v3/api-docs` 返回有效 OpenAPI 3.1 文档 |
 | Actuator | `/actuator/health` 返回 `{"status":"UP"}` |
-| 前端 | 开发服务器启动通过；`/`、`/user`、`/enterprise`、`/admin` 均返回 200 |
+| 前端 | Vite 开发服务器监听 5173；`/`、`/user`、`/enterprise`、`/admin` 均完成组件挂载且无浏览器错误 |
 
 ## 前端视觉验收
 
-- 使用 Playwright Core 驱动本机 Microsoft Edge。
-- 桌面视口 1440×1000：首页非空，内容正确框定，无元素重叠。
-- 移动视口 390×844：首页非空，文本未溢出；菜单按钮边界 40×40。
-- 移动菜单点击后宽度 390px，三项入口全部可见，关闭与展开状态均通过截图检查。
+- 使用 Codex 内置浏览器的 Playwright 接口完成实际页面检查。
+- 桌面视口 1440×900：首页非空，内容正确框定，无元素重叠。
+- 移动视口 390×844：首页非空，无横向滚动或文本溢出。
+- 移动菜单展开后三项导航全部可见；三个业务路由完成懒加载，页面标题与一级标题正确。
+- 页面与三个业务路由均未记录浏览器 `error` 或 `warning` 日志。
 
 ## 已发生并处理的问题
 
@@ -40,9 +42,11 @@
 3. npm 默认缓存目录无写权限且便携 Node 未进入子进程 PATH；将缓存与 PATH 限定到任务临时目录后安装成功。
 4. 旧 Lucide Vue 包已弃用，已迁移至 `@lucide/vue` 1.x。
 5. Element Plus 首次全量注册导致约 1 MB 主包；改为按需组件解析并启用路由懒加载后，主入口降至 109.23 kB。
-6. 两次 Spring Boot Maven 运行命令未将测试配置置于优先类路径，均按 MySQL 配置启动并因本机无 MySQL 失败；最终使用构建后的测试类路径直接启动，接口与 Swagger 验收通过。
-7. GitHub 智能 HTTP 推送请求超时，错误为 `Error: Request timed out`，调用方为 `git.push`；当前环境未配置 GitHub 凭据。
+6. 两次 Spring Boot Maven 运行命令未将测试配置置于优先类路径，均按 MySQL 配置启动并因当时本机无 MySQL 失败；Docker 基础设施就绪后，生产配置 JAR 已完成真实依赖启动验收。
+7. GitHub HTTPS Git 传输持续超时；阶段分支最终通过仓库级临时 SSH 部署密钥推送并核对 SHA，随后删除远端部署密钥和本地临时密钥。
+8. Windows 10 初次执行 `wsl --install` 停在 0%；改为启用 WSL 与虚拟机平台组件并使用 `--web-download` 后，WSL 2 安装成功。
+9. Docker 刚安装后当前进程的 `PATH` 未刷新，首次拉取镜像找不到 `docker-credential-desktop`；临时补充 Docker 程序目录后拉取和启动成功。
 
 ## 阻塞项
 
-执行 `docker compose up -d` 的实际错误为：`docker : 无法将“docker”项识别为 cmdlet、函数、脚本文件或可运行程序的名称`。安装并启动 Docker Desktop 后，必须重新完成 MySQL、Redis、RabbitMQ、生产配置后端和 Flyway 的运行验收，第一阶段才满足全部入口条件。
+当前无第一阶段阻塞项。运行日志提示当前 Flyway 版本官方测试支持到 MySQL 8.1，而本机使用 MySQL 8.4；本次校验和 V1 迁移均成功，后续升级依赖时需继续关注官方兼容范围。
