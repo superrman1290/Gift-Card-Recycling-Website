@@ -125,11 +125,21 @@ async function signOut() {
         <RouterLink v-if="mode === 'admin' && authStore.roles.includes('PLATFORM_ADMIN')" to="/admin/inventory" aria-label="卡券库存" title="卡券库存">
           <Boxes :size="19" /><span v-show="!appStore.sidebarCollapsed">卡券库存</span>
         </RouterLink>
-        <RouterLink v-if="mode === 'admin' && authStore.roles.includes('PLATFORM_ADMIN')" to="/admin/statistics" aria-label="Data statistics" title="Data statistics"><LayoutDashboard :size="19" /><span v-show="!appStore.sidebarCollapsed">Data statistics</span></RouterLink>
-        <RouterLink v-if="mode === 'admin' && authStore.roles.includes('PLATFORM_ADMIN')" to="/admin/users" aria-label="User management" title="User management"><UsersRound :size="19" /><span v-show="!appStore.sidebarCollapsed">User management</span></RouterLink>
-        <RouterLink v-if="mode === 'admin' && (authStore.roles.includes('PLATFORM_ADMIN') || authStore.roles.includes('CUSTOMER_SERVICE'))" to="/admin/tickets" aria-label="Customer tickets" title="Customer tickets"><MessageSquareWarning :size="19" /><span v-show="!appStore.sidebarCollapsed">Customer tickets</span></RouterLink>
-        <RouterLink v-if="mode === 'admin' && authStore.roles.includes('PLATFORM_ADMIN')" to="/admin/blacklists" aria-label="Blacklist" title="Blacklist"><ShieldAlert :size="19" /><span v-show="!appStore.sidebarCollapsed">Blacklist</span></RouterLink>
-        <RouterLink v-if="mode === 'admin' && authStore.roles.includes('PLATFORM_ADMIN')" to="/admin/audit-logs" aria-label="Audit logs" title="Audit logs"><ScrollText :size="19" /><span v-show="!appStore.sidebarCollapsed">Audit logs</span></RouterLink>
+        <RouterLink v-if="mode === 'admin' && authStore.roles.includes('PLATFORM_ADMIN')" to="/admin/statistics" aria-label="Data statistics" title="Data statistics">
+          <LayoutDashboard :size="19" /><span v-show="!appStore.sidebarCollapsed">Data statistics</span>
+        </RouterLink>
+        <RouterLink v-if="mode === 'admin' && authStore.roles.includes('PLATFORM_ADMIN')" to="/admin/users" aria-label="User management" title="User management">
+          <UsersRound :size="19" /><span v-show="!appStore.sidebarCollapsed">User management</span>
+        </RouterLink>
+        <RouterLink v-if="mode === 'admin' && (authStore.roles.includes('PLATFORM_ADMIN') || authStore.roles.includes('CUSTOMER_SERVICE'))" to="/admin/tickets" aria-label="Customer tickets" title="Customer tickets">
+          <MessageSquareWarning :size="19" /><span v-show="!appStore.sidebarCollapsed">Customer tickets</span>
+        </RouterLink>
+        <RouterLink v-if="mode === 'admin' && authStore.roles.includes('PLATFORM_ADMIN')" to="/admin/blacklists" aria-label="Blacklist" title="Blacklist">
+          <ShieldAlert :size="19" /><span v-show="!appStore.sidebarCollapsed">Blacklist</span>
+        </RouterLink>
+        <RouterLink v-if="mode === 'admin' && authStore.roles.includes('PLATFORM_ADMIN')" to="/admin/audit-logs" aria-label="Audit logs" title="Audit logs">
+          <ScrollText :size="19" /><span v-show="!appStore.sidebarCollapsed">Audit logs</span>
+        </RouterLink>
       </nav>
     </aside>
     <section class="workspace-body">

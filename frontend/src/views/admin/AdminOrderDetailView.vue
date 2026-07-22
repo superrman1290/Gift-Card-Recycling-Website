@@ -80,9 +80,13 @@ async function requestSensitiveView() {
           <el-select v-model="sensitiveCardId" placeholder="Select a masked card" class="inventory-status-select">
             <el-option v-for="card in order.cards" :key="card.id" :value="card.id" :label="card.cardNoMasked" />
           </el-select>
-          <el-button type="danger" :disabled="!sensitiveCardId" @click="requestSensitiveView">View after confirmation</el-button>
+          <el-button type="danger" :disabled="!sensitiveCardId" @click="requestSensitiveView">
+            View after confirmation
+          </el-button>
         </div>
-        <dl v-if="sensitiveCard" class="operations-facts"><div><dt>Card number</dt><dd><code>{{ sensitiveCard.cardNo }}</code></dd></div><div><dt>Card password</dt><dd><code>{{ sensitiveCard.cardPassword }}</code></dd></div></dl>
+        <dl v-if="sensitiveCard" class="operations-facts">
+          <div><dt>Card number</dt><dd><code>{{ sensitiveCard.cardNo }}</code></dd></div><div><dt>Card password</dt><dd><code>{{ sensitiveCard.cardPassword }}</code></dd></div>
+        </dl>
       </section>
     </template>
   </section>

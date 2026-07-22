@@ -85,3 +85,56 @@
 - 真实 MySQL 8.4 Flyway V7 `success=1`，8 张新表存在；MySQL、Redis、RabbitMQ healthy，Actuator `UP`，阶段标识为 `07-enterprise-openapi`。
 - 真实 API 创建认证通过企业、API Key 和本机白名单，签名批次返回 `SUCCEEDED`，生成 1 条企业结算和 1 条调用日志。
 - 浏览器桌面企业总览、批次详情、开放接口配置及 390×844 企业总览、全宽抽屉、企业注册均通过；根节点无横向溢出，控制台无应用错误。
+
+## 第八阶段与第九阶段最终验证
+
+### 自动化与构建
+
+| 项目 | 命令 | 真实结果 |
+| --- | --- | --- |
+| 后端全量测试与打包 | `mvn -B clean test package -DforkCount=0` | 46 项通过，0 失败、0 错误、0 跳过；2 分 48 秒，生成可执行 JAR |
+| 前端依赖安装 | `npm install` | 通过，依赖已是最新状态 |
+| 前端单元测试 | `npm run test` | 4/4 通过 |
+| 前端静态检查 | `npm run lint` | 通过，0 错误、0 告警 |
+| 前端类型检查 | `npm run type-check` | 通过 |
+| 前端生产构建 | `node node_modules/vite/bin/vite.js build` | 通过并生成 `dist`；Rollup 仅报告上游 VueUse `#__PURE__` 注释位置警告 |
+
+最终测试使用非分叉 Surefire 模式规避 Windows 上 Maven 清理 Forked JVM 时的路径问题；功能测试仍在同一 Java 17 JVM 中完整执行。此前第八阶段新增的统计 Service、后台角色隔离和订单敏感查看保护与既有认证、报价、订单、风控、验卡、结算、库存、企业 API 测试共同回归。
+
+### 核心流程与幂等覆盖
+
+- 用户 HTTP 集成流程覆盖注册、登录、实名提交与审核、收款账户、报价、订单创建、订单重放、脱敏读取和用户/管理员访问边界。
+- 结算集成流程覆盖验卡成功、风控放行、唯一结算单、成功支付重放、失败支付同键重放和新键重试、财务流水、对账、逐卡库存和订单完成。
+- 验卡风控集成流程覆盖重复消息终态幂等、可重试异常三次后死信、冻结、申诉和人工放行。
+- 企业开放 API 集成流程覆盖企业隔离、HMAC 签名、时间窗、Nonce 重放、IP 白名单、JSON/CSV 批次和批次/文件幂等。
+- 第八阶段测试覆盖统计聚合、风控/财务/客服角色拒绝与授权边界；完整卡密接口在服务端要求 `confirmed=true` 和业务理由，并写入审计表。
+
+### 真实运行与部署验证
+
+| 验收项 | 真实结果 |
+| --- | --- |
+| Docker Compose | `mysql:8.4`、`redis:7.4-alpine`、`rabbitmq:4.1-management-alpine` 均为 healthy，`docker compose config --quiet` 通过 |
+| MySQL 与 Flyway | MySQL 8.4 中 V8 `success=1`；V8 四张运营表存在，相关索引 22 个；Flyway 验证 9 个迁移 |
+| Redis 与 RabbitMQ | 容器内 `PONG` 与 `rabbitmq-diagnostics -q ping` 均成功 |
+| Windows | Windows Java 17 JAR 启动成功，`/actuator/health` 为 `UP`，`/actuator/info` 与 OpenAPI 文档可访问 |
+| Linux | `eclipse-temurin:17-jre` 容器启动同一 JAR，连接 Compose 网络内 MySQL、Redis、RabbitMQ，Flyway V1-V8 校验完成，Spring Boot 启动成功 |
+| 公开接口 | `GET /api/v1/cards/categories` 与 `GET /api/v1/cards/products` 均为 HTTP 200；`/v3/api-docs` 返回 92KB OpenAPI 文档 |
+| 浏览器 | 桌面首页与未认证管理路由正确渲染；390×844 下 `scrollWidth=clientWidth=390`，控制台 0 error/warn |
+
+### 安全与数据检查
+
+- V8 数据库中卡号和卡密密文字段均以 `v1:` 密文版本前缀保存，非版本化密文记录数为 0。
+- Git 已跟踪文件不包含 GitHub Token、私钥、`.env`、日志、构建产物或依赖目录。
+- 生产 Java 源码的日志调用扫描未发现卡号、卡密、身份证号或收款账号字段。
+- 平台管理员敏感查看要求二次确认与业务理由；客服角色没有完整卡密接口权限；审计日志独立于操作日志持久化。
+
+### 修复记录
+
+1. 最终验收中 ESLint 因第八阶段新增 Vue 模板存在 144 条格式警告而失败；使用项目 ESLint 自动修复统一模板格式后，`npm run lint` 通过。
+2. 初次公开接口探测误用了未定义的 `/api/v1/cards`，确认真实公开目录契约为 `/categories` 和 `/products`；两条正确接口均在运行环境返回 HTTP 200。该问题只存在于验收脚本，不涉及应用代码。
+
+### 已知风险
+
+- `MockPaymentProvider` 与本地验卡 Provider 仅用于开发验收，未接入真实资金或卡券渠道。
+- Flyway 对 MySQL 8.4 给出“最新验证版本为 8.1”的兼容性提示；本次 V1-V8 实际校验、启动和应用运行均成功。
+- 高并发容量、外部渠道回调、退款冲正、双人审批和跨日渠道对账仍属于生产接入前工作。
