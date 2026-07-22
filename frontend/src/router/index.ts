@@ -32,6 +32,7 @@ const AdminAppealListView = () => import('@/views/admin/AdminAppealListView.vue'
 const AdminSettlementView = () => import('@/views/admin/AdminSettlementView.vue')
 const AdminInventoryView = () => import('@/views/admin/AdminInventoryView.vue')
 const AdminEnterpriseView = () => import('@/views/admin/AdminEnterpriseView.vue')
+const AdminOperationsView = () => import('@/views/admin/AdminOperationsView.vue')
 const EnterpriseDashboardView = () => import('@/views/enterprise/EnterpriseDashboardView.vue')
 const EnterpriseProfileView = () => import('@/views/enterprise/EnterpriseProfileView.vue')
 const EnterpriseMembersView = () => import('@/views/enterprise/EnterpriseMembersView.vue')
@@ -180,7 +181,7 @@ export const routes: RouteRecordRaw[] = [
     path: '/admin',
     component: WorkspaceLayout,
     props: { mode: 'admin' },
-    meta: { title: '运营后台', area: 'admin', requiresAuth: true, roles: ['PLATFORM_ADMIN'] },
+    meta: { title: '运营后台', area: 'admin', requiresAuth: true, roles: ['PLATFORM_ADMIN', 'RISK_AUDITOR', 'FINANCE_ADMIN', 'CUSTOMER_SERVICE'] },
     children: [
       {
         path: '',
@@ -247,19 +248,19 @@ export const routes: RouteRecordRaw[] = [
         path: 'risk-reviews',
         name: 'admin-risk-reviews',
         component: AdminRiskReviewListView,
-        meta: { title: '风控审核', area: 'admin', requiresAuth: true, roles: ['PLATFORM_ADMIN'] },
+        meta: { title: '风控审核', area: 'admin', requiresAuth: true, roles: ['PLATFORM_ADMIN', 'RISK_AUDITOR'] },
       },
       {
         path: 'risk-reviews/:reviewId',
         name: 'admin-risk-review-detail',
         component: AdminRiskReviewDetailView,
-        meta: { title: '风控审核详情', area: 'admin', requiresAuth: true, roles: ['PLATFORM_ADMIN'] },
+        meta: { title: '风控审核详情', area: 'admin', requiresAuth: true, roles: ['PLATFORM_ADMIN', 'RISK_AUDITOR'] },
       },
       {
         path: 'verification-tasks',
         name: 'admin-verification-tasks',
         component: AdminVerificationTaskListView,
-        meta: { title: '验卡任务', area: 'admin', requiresAuth: true, roles: ['PLATFORM_ADMIN'] },
+        meta: { title: '验卡任务', area: 'admin', requiresAuth: true, roles: ['PLATFORM_ADMIN', 'RISK_AUDITOR'] },
       },
       {
         path: 'appeals',
@@ -271,7 +272,7 @@ export const routes: RouteRecordRaw[] = [
         path: 'settlements',
         name: 'admin-settlements',
         component: AdminSettlementView,
-        meta: { title: '结算与对账', area: 'admin', requiresAuth: true, roles: ['PLATFORM_ADMIN'] },
+        meta: { title: '结算与对账', area: 'admin', requiresAuth: true, roles: ['PLATFORM_ADMIN', 'FINANCE_ADMIN'] },
       },
       {
         path: 'inventory',
@@ -279,6 +280,11 @@ export const routes: RouteRecordRaw[] = [
         component: AdminInventoryView,
         meta: { title: '卡券库存', area: 'admin', requiresAuth: true, roles: ['PLATFORM_ADMIN'] },
       },
+      { path: 'statistics', name: 'admin-statistics', component: AdminOperationsView, props: { section: 'statistics' }, meta: { title: 'Data statistics', area: 'admin', requiresAuth: true, roles: ['PLATFORM_ADMIN'] } },
+      { path: 'users', name: 'admin-users', component: AdminOperationsView, props: { section: 'users' }, meta: { title: 'User management', area: 'admin', requiresAuth: true, roles: ['PLATFORM_ADMIN'] } },
+      { path: 'tickets', name: 'admin-tickets', component: AdminOperationsView, props: { section: 'tickets' }, meta: { title: 'Customer tickets', area: 'admin', requiresAuth: true, roles: ['PLATFORM_ADMIN', 'CUSTOMER_SERVICE'] } },
+      { path: 'blacklists', name: 'admin-blacklists', component: AdminOperationsView, props: { section: 'blacklists' }, meta: { title: 'Blacklist', area: 'admin', requiresAuth: true, roles: ['PLATFORM_ADMIN'] } },
+      { path: 'audit-logs', name: 'admin-audit-logs', component: AdminOperationsView, props: { section: 'logs' }, meta: { title: 'Audit logs', area: 'admin', requiresAuth: true, roles: ['PLATFORM_ADMIN'] } },
     ],
   },
   {

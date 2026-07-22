@@ -59,6 +59,12 @@ public class SecurityConfig {
                                 "/api/v1/admin/settlements/**",
                                 "/api/v1/admin/reconciliations/**")
                         .hasAnyRole("PLATFORM_ADMIN", "FINANCE_ADMIN")
+                        .requestMatchers(
+                                "/api/v1/admin/risk-reviews/**",
+                                "/api/v1/admin/verification-tasks/**")
+                        .hasAnyRole("PLATFORM_ADMIN", "RISK_AUDITOR")
+                        .requestMatchers("/api/v1/admin/tickets/**")
+                        .hasAnyRole("PLATFORM_ADMIN", "CUSTOMER_SERVICE")
                         .requestMatchers("/api/v1/admin/**")
                         .hasRole("PLATFORM_ADMIN")
                         .anyRequest()

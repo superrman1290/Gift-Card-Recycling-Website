@@ -1,17 +1,24 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { ArrowLeft, RefreshCw } from '@lucide/vue'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import { useRoute } from 'vue-router'
 
 import { apiErrorMessage } from '@/api/http'
 import { getAdminOrder } from '@/api/orders'
+import { viewSensitiveCard } from '@/api/admin'
 import OrderDetailContent from '@/components/OrderDetailContent.vue'
+import { useAuthStore } from '@/stores/auth'
 import type { OrderDetail } from '@/types/orders'
 
 const route = useRoute()
 const order = ref<OrderDetail>()
 const loading = ref(true)
 const error = ref('')
+const authStore = useAuthStore()
+const sensitiveCardId = ref<number>()
+const sensitiveCard = ref<{ cardNo: string; cardPassword: string }>()
+const canViewSensitive = computed(() => authStore.roles.includes('PLATFORM_ADMIN'))
 
 async function load() {
   loading.value = true
@@ -26,6 +33,21 @@ async function load() {
 }
 
 onMounted(load)
+
+async function requestSensitiveView() {
+  if (!sensitiveCardId.value) return
+  try {
+    const result = await ElMessageBox.prompt(
+      'Viewing a complete card number and password is audited. State the business reason to continue.',
+      'Second confirmation',
+      { confirmButtonText: 'Confirm and view', cancelButtonText: 'Cancel', inputPattern: /\S+/, inputErrorMessage: 'A reason is required' },
+    )
+    sensitiveCard.value = await viewSensitiveCard(sensitiveCardId.value, result.value)
+    ElMessage.warning('Sensitive data is shown temporarily and has been recorded in the audit log.')
+  } catch (reason) {
+    if (reason !== 'cancel' && reason !== 'close') error.value = apiErrorMessage(reason, 'Sensitive data could not be loaded')
+  }
+}
 </script>
 
 <template>
@@ -50,6 +72,18 @@ onMounted(load)
         </el-button>
       </template>
     </el-alert>
-    <OrderDetailContent v-else-if="order" :order="order" />
+    <template v-else-if="order">
+      <OrderDetailContent :order="order" />
+      <section v-if="canViewSensitive" class="operations-panel sensitive-view-panel">
+        <h2>Sensitive card viewing</h2>
+        <div class="admin-toolbar">
+          <el-select v-model="sensitiveCardId" placeholder="Select a masked card" class="inventory-status-select">
+            <el-option v-for="card in order.cards" :key="card.id" :value="card.id" :label="card.cardNoMasked" />
+          </el-select>
+          <el-button type="danger" :disabled="!sensitiveCardId" @click="requestSensitiveView">View after confirmation</el-button>
+        </div>
+        <dl v-if="sensitiveCard" class="operations-facts"><div><dt>Card number</dt><dd><code>{{ sensitiveCard.cardNo }}</code></dd></div><div><dt>Card password</dt><dd><code>{{ sensitiveCard.cardPassword }}</code></dd></div></dl>
+      </section>
+    </template>
   </section>
 </template>

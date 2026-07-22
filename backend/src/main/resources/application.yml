@@ -75,7 +75,7 @@ management:
 info:
   app:
     name: ${spring.application.name}
-    stage: 07-enterprise-openapi
+    stage: 08-admin-statistics
 
 app:
   auth:

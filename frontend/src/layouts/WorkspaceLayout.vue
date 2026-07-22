@@ -81,7 +81,7 @@ async function signOut() {
           <Landmark :size="19" /><span v-show="!appStore.sidebarCollapsed">企业结算</span>
         </RouterLink>
         <RouterLink
-          v-if="mode === 'admin'"
+          v-if="mode === 'admin' && authStore.roles.includes('PLATFORM_ADMIN')"
           to="/admin/identity-reviews"
           aria-label="实名认证"
           title="实名认证"
@@ -89,11 +89,11 @@ async function signOut() {
           <BadgeCheck :size="19" />
           <span v-show="!appStore.sidebarCollapsed">实名认证</span>
         </RouterLink>
-        <RouterLink v-if="mode === 'admin'" to="/admin/enterprises" aria-label="企业认证" title="企业认证">
+        <RouterLink v-if="mode === 'admin' && authStore.roles.includes('PLATFORM_ADMIN')" to="/admin/enterprises" aria-label="企业认证" title="企业认证">
           <Building2 :size="19" /><span v-show="!appStore.sidebarCollapsed">企业认证</span>
         </RouterLink>
         <RouterLink
-          v-if="mode === 'admin'"
+          v-if="mode === 'admin' && authStore.roles.includes('PLATFORM_ADMIN')"
           to="/admin/card-catalog"
           aria-label="卡券配置"
           title="卡券配置"
@@ -102,7 +102,7 @@ async function signOut() {
           <span v-show="!appStore.sidebarCollapsed">卡券配置</span>
         </RouterLink>
         <RouterLink
-          v-if="mode === 'admin'"
+          v-if="mode === 'admin' && authStore.roles.includes('PLATFORM_ADMIN')"
           to="/admin/orders"
           aria-label="回收订单"
           title="回收订单"
@@ -110,21 +110,26 @@ async function signOut() {
           <ListOrdered :size="19" />
           <span v-show="!appStore.sidebarCollapsed">回收订单</span>
         </RouterLink>
-        <RouterLink v-if="mode === 'admin'" to="/admin/risk-reviews" aria-label="风控审核" title="风控审核">
+        <RouterLink v-if="mode === 'admin' && (authStore.roles.includes('PLATFORM_ADMIN') || authStore.roles.includes('RISK_AUDITOR'))" to="/admin/risk-reviews" aria-label="风控审核" title="风控审核">
           <ShieldAlert :size="19" /><span v-show="!appStore.sidebarCollapsed">风控审核</span>
         </RouterLink>
-        <RouterLink v-if="mode === 'admin'" to="/admin/verification-tasks" aria-label="验卡任务" title="验卡任务">
+        <RouterLink v-if="mode === 'admin' && (authStore.roles.includes('PLATFORM_ADMIN') || authStore.roles.includes('RISK_AUDITOR'))" to="/admin/verification-tasks" aria-label="验卡任务" title="验卡任务">
           <ScanLine :size="19" /><span v-show="!appStore.sidebarCollapsed">验卡任务</span>
         </RouterLink>
-        <RouterLink v-if="mode === 'admin'" to="/admin/appeals" aria-label="订单申诉" title="订单申诉">
+        <RouterLink v-if="mode === 'admin' && authStore.roles.includes('PLATFORM_ADMIN')" to="/admin/appeals" aria-label="订单申诉" title="订单申诉">
           <MessageSquareWarning :size="19" /><span v-show="!appStore.sidebarCollapsed">订单申诉</span>
         </RouterLink>
-        <RouterLink v-if="mode === 'admin'" to="/admin/settlements" aria-label="结算与对账" title="结算与对账">
+        <RouterLink v-if="mode === 'admin' && (authStore.roles.includes('PLATFORM_ADMIN') || authStore.roles.includes('FINANCE_ADMIN'))" to="/admin/settlements" aria-label="结算与对账" title="结算与对账">
           <CircleDollarSign :size="19" /><span v-show="!appStore.sidebarCollapsed">结算与对账</span>
         </RouterLink>
-        <RouterLink v-if="mode === 'admin'" to="/admin/inventory" aria-label="卡券库存" title="卡券库存">
+        <RouterLink v-if="mode === 'admin' && authStore.roles.includes('PLATFORM_ADMIN')" to="/admin/inventory" aria-label="卡券库存" title="卡券库存">
           <Boxes :size="19" /><span v-show="!appStore.sidebarCollapsed">卡券库存</span>
         </RouterLink>
+        <RouterLink v-if="mode === 'admin' && authStore.roles.includes('PLATFORM_ADMIN')" to="/admin/statistics" aria-label="Data statistics" title="Data statistics"><LayoutDashboard :size="19" /><span v-show="!appStore.sidebarCollapsed">Data statistics</span></RouterLink>
+        <RouterLink v-if="mode === 'admin' && authStore.roles.includes('PLATFORM_ADMIN')" to="/admin/users" aria-label="User management" title="User management"><UsersRound :size="19" /><span v-show="!appStore.sidebarCollapsed">User management</span></RouterLink>
+        <RouterLink v-if="mode === 'admin' && (authStore.roles.includes('PLATFORM_ADMIN') || authStore.roles.includes('CUSTOMER_SERVICE'))" to="/admin/tickets" aria-label="Customer tickets" title="Customer tickets"><MessageSquareWarning :size="19" /><span v-show="!appStore.sidebarCollapsed">Customer tickets</span></RouterLink>
+        <RouterLink v-if="mode === 'admin' && authStore.roles.includes('PLATFORM_ADMIN')" to="/admin/blacklists" aria-label="Blacklist" title="Blacklist"><ShieldAlert :size="19" /><span v-show="!appStore.sidebarCollapsed">Blacklist</span></RouterLink>
+        <RouterLink v-if="mode === 'admin' && authStore.roles.includes('PLATFORM_ADMIN')" to="/admin/audit-logs" aria-label="Audit logs" title="Audit logs"><ScrollText :size="19" /><span v-show="!appStore.sidebarCollapsed">Audit logs</span></RouterLink>
       </nav>
     </aside>
     <section class="workspace-body">
